@@ -24,9 +24,10 @@ export function whatsAppNumber(contact) {
 }
 
 /**
- * Link for replying to a customer: WhatsApp for a phone number, mailto for an email.
+ * Link for replying to a customer: WhatsApp for a phone number, Gmail compose (plus a
+ * mailto fallback) for an email.
  * @param {{name?: string, contact?: string, service_name?: string|null}} inquiry
- * @returns {{kind: 'whatsapp'|'email', url: string}|null}
+ * @returns {{kind: 'whatsapp'|'email', url: string, mailto?: string}|null}
  */
 export function replyLink(inquiry) {
   const contact = String(inquiry?.contact || '').trim()
@@ -38,8 +39,17 @@ export function replyLink(inquiry) {
     return {kind: 'whatsapp', url: `https://wa.me/${digits}?text=${encodeURIComponent(text)}`}
   }
   if (EMAIL_RE.test(contact)) {
-    const subject = inquiry.service_name ? `Your enquiry about ${inquiry.service_name}` : 'Your enquiry to Luvin Home'
-    return {kind: 'email', url: `mailto:${contact}?subject=${encodeURIComponent(subject)}`}
+    const subject = 'Re: Luvin Home inquiry'
+    const about = inquiry.service_name ? ` about ${inquiry.service_name}` : ''
+    const body = `Hi ${name || 'there'},\n\nThank you for reaching out to Luvin Home${about}.\n\n`
+    const to = encodeURIComponent(contact)
+    // Gmail compose in the browser is primary (a mailto: link only opens an app picker on a
+    // browser-Gmail setup); mailto stays as the fallback for people with a desktop mail app.
+    return {
+      kind: 'email',
+      url: `https://mail.google.com/mail/?view=cm&fs=1&to=${to}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`,
+      mailto: `mailto:${contact}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`,
+    }
   }
   return null
 }

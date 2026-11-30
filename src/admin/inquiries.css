@@ -29,6 +29,7 @@
 .admin-status-buttons { display:grid; gap:8px; }
 .admin-status-buttons .admin-secondary-button.is-current { border-color:var(--admin-cocoa); background:var(--admin-linen); font-weight:800; }
 .admin-muted { color:rgba(62,44,35,.5); font-size:13px; }
+.admin-inquiry-side .admin-reply-alt { display:block; margin-top:10px; text-align:center; font-size:12px; }
 
 @media (max-width:1020px) { .admin-inquiry-layout { grid-template-columns:1fr; } }
 @media (max-width:480px) {
