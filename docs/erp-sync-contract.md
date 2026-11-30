@@ -5,7 +5,7 @@ One-way: the Luvin ERP pushes product identity, colours, prices and availability
 ## Endpoint
 
 ```
-POST https://luvin-home.vercel.app/api/erp-sync
+POST https://luvinhome.id/api/erp-sync
 Authorization: Bearer <ERP_SYNC_SECRET>
 Content-Type: application/json
 ```
@@ -170,7 +170,7 @@ Send `websiteProductId` for these six; the website keeps its product codes (`LUV
 ## Example
 
 ```bash
-curl -sS -X POST https://luvin-home.vercel.app/api/erp-sync \
+curl -sS -X POST https://luvinhome.id/api/erp-sync \
   -H "Authorization: Bearer $ERP_SYNC_SECRET" \
   -H "Content-Type: application/json" \
   -d '{"mode":"partial","products":[{"erpProdukId":"P-100","websiteProductId":null,"name":"Elora Dining Chair Set 4","variants":[{"sku":"ELO-HIT","colour":"Hitam","price":1500000,"available":true}]}]}'

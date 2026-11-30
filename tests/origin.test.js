@@ -19,9 +19,36 @@ const withEnv = (values, fn) => {
   }
 }
 
-test('trusted origins come from the deployment environment', () => {
-  withEnv({VERCEL_PROJECT_PRODUCTION_URL: 'luvin-home.vercel.app', VERCEL_URL: undefined}, () => {
-    assert.deepEqual(trustedOrigins(), ['https://luvin-home.vercel.app'])
+test('the three public origins are always trusted, with or without Vercel env', () => {
+  for (const env of [
+    {VERCEL_PROJECT_PRODUCTION_URL: undefined, VERCEL_URL: undefined},
+    {VERCEL_PROJECT_PRODUCTION_URL: 'luvinhome.id', VERCEL_URL: undefined},
+    {VERCEL_PROJECT_PRODUCTION_URL: 'luvin-home.vercel.app', VERCEL_URL: undefined},
+  ]) {
+    withEnv(env, () => {
+      for (const origin of ['https://luvinhome.id', 'https://www.luvinhome.id', 'https://luvin-home.vercel.app']) {
+        assert.equal(isTrustedOrigin({headers: {origin}}), true, `${origin} with ${JSON.stringify(env)}`)
+      }
+    })
+  }
+})
+
+test('Vercel env values are added as extra entries, not replacements', () => {
+  withEnv({VERCEL_PROJECT_PRODUCTION_URL: 'luvinhome.id', VERCEL_URL: 'luvin-home-git-x.vercel.app'}, () => {
+    assert.deepEqual(trustedOrigins(), [
+      'https://luvinhome.id',
+      'https://www.luvinhome.id',
+      'https://luvin-home.vercel.app',
+      'https://luvin-home-git-x.vercel.app',
+    ])
+  })
+})
+
+test('look-alike and plain-http origins are rejected even with Vercel env set', () => {
+  withEnv({VERCEL_PROJECT_PRODUCTION_URL: 'luvinhome.id', VERCEL_URL: undefined}, () => {
+    for (const origin of ['http://luvinhome.id', 'https://luvinhome.id.evil.example', 'https://evil-luvinhome.id', 'https://random.example']) {
+      assert.equal(isTrustedOrigin({headers: {origin, host: new URL(origin).host}}), false, origin)
+    }
   })
 })
 
