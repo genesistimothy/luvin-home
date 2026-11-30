@@ -123,6 +123,46 @@ export async function uploadReferenceImage(buffer, contentType, filename) {
   return path
 }
 
+/** Newest first. Admin only: inquiries hold customer contact details. */
+export async function listInquiries({limit = 500} = {}) {
+  const params = new URLSearchParams({select: '*', order: 'created_at.desc', limit: String(limit)})
+  const response = await request(`/rest/v1/inquiries?${params}`)
+  return response.json()
+}
+
+/** @param {string} id a validated uuid */
+export async function getInquiry(id) {
+  const response = await request(`/rest/v1/inquiries?id=eq.${encodeURIComponent(id)}&select=*&limit=1`)
+  const rows = await response.json()
+  return rows[0] || null
+}
+
+/**
+ * @param {string} id a validated uuid
+ * @param {string} status a validated status
+ */
+export async function updateInquiryStatus(id, status) {
+  const response = await request(`/rest/v1/inquiries?id=eq.${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: {'Content-Type': 'application/json', Prefer: 'return=representation'},
+    body: JSON.stringify({status}),
+  })
+  const rows = await response.json()
+  return rows[0] || null
+}
+
+/** Short-lived link to a reference photo in the private bucket. Null if it cannot be signed. */
+export async function signInquiryImage(path, expiresIn = 300) {
+  const {url} = config()
+  const response = await request(`/storage/v1/object/sign/${BUCKET}/${path.split('/').map(encodeURIComponent).join('/')}`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({expiresIn}),
+  })
+  const body = await response.json()
+  return body.signedURL ? `${url}/storage/v1${body.signedURL}` : null
+}
+
 export async function keepAlive() {
   await request('/rest/v1/inquiries?select=id&limit=1')
 }

@@ -27,6 +27,7 @@
   ],
   "rewrites": [
     {"source": "/api/erp-sync", "destination": "/api/keepalive"},
+    {"source": "/api/admin/categories", "destination": "/api/admin/dashboard?resource=categories"},
     {"source": "/((?!api/).*)", "destination": "/index.html"}
   ],
   "crons": [

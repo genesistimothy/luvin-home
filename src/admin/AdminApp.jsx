@@ -1,9 +1,10 @@
 import {useEffect, useMemo, useState} from 'react'
-import {BarChart3, Boxes, FileText, LogOut, Menu, Settings, ShoppingBag, X} from 'lucide-react'
+import {BarChart3, Boxes, FileText, Inbox, LogOut, Menu, Settings, ShoppingBag, X} from 'lucide-react'
 import {adminRequest} from './adminApi'
 import {DashboardPage} from './DashboardPage'
 import {ProductsPage} from './ProductsPage'
 import {ProductFormPage} from './ProductFormPage'
+import {InquiriesPage, InquiryDetailPage} from './InquiriesPage'
 import './admin.css'
 
 export function navigateAdmin(path) {
@@ -56,6 +57,7 @@ function LoadingScreen() {
 const navigation = [
   {label: 'Dashboard', path: '/admin', icon: BarChart3},
   {label: 'Products', path: '/admin/products', icon: ShoppingBag},
+  {label: 'Inquiries', path: '/admin/inquiries', icon: Inbox},
   {label: 'Categories', path: '/admin/categories', icon: Boxes},
   {label: 'Content', path: '/admin/content', icon: FileText},
   {label: 'Settings', path: '/admin/settings', icon: Settings},
@@ -76,6 +78,8 @@ function Shell({user, path, onLogout}) {
     if (path === '/admin/products') return <ProductsPage/>
     if (path === '/admin/products/new') return <ProductFormPage id={null}/>
     if (path.startsWith('/admin/products/')) return <ProductFormPage id={decodeURIComponent(path.split('/').pop())}/>
+    if (path === '/admin/inquiries') return <InquiriesPage/>
+    if (path.startsWith('/admin/inquiries/')) return <InquiryDetailPage id={decodeURIComponent(path.split('/').pop())}/>
     if (path === '/admin/categories') return <PlaceholderPage title="Categories"/>
     if (path === '/admin/content') return <PlaceholderPage title="Content"/>
     if (path === '/admin/settings') return <PlaceholderPage title="Settings"/>
