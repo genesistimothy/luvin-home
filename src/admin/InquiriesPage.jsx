@@ -117,7 +117,10 @@ export function InquiryDetailPage({id}) {
       <aside className="admin-panel admin-inquiry-side">
         <h2 className="admin-inquiry-heading">Reply</h2>
         {inquiry.reply
-          ? <a className="admin-primary-button" href={inquiry.reply.url} target="_blank" rel="noreferrer">{inquiry.reply.kind === 'whatsapp' ? <MessageCircle size={17}/> : <Mail size={17}/>} {inquiry.reply.kind === 'whatsapp' ? 'Reply on WhatsApp' : 'Reply by email'}</a>
+          ? <>
+            <a className="admin-primary-button" href={inquiry.reply.url} target="_blank" rel="noreferrer">{inquiry.reply.kind === 'whatsapp' ? <MessageCircle size={17}/> : <Mail size={17}/>} {inquiry.reply.kind === 'whatsapp' ? 'Reply on WhatsApp' : 'Reply in Gmail'}</a>
+            {inquiry.reply.mailto && <a className="admin-muted-link admin-reply-alt" href={inquiry.reply.mailto}>Open in mail app</a>}
+          </>
           : <p className="admin-muted">No reply link: the contact is neither a phone number nor an email.</p>}
         <h2 className="admin-inquiry-heading">Status</h2>
         <div className="admin-status-buttons">
