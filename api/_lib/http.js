@@ -70,22 +70,36 @@ export function requestOrigin(req) {
 }
 
 /**
+ * Public origins the site is served from. Listed explicitly so the allowlist
+ * does not depend on which domain Vercel marks as the production URL (that
+ * value can change, and only applies to builds made after the change).
+ */
+export const PUBLIC_ORIGINS = [
+  'https://luvinhome.id',
+  'https://www.luvinhome.id',
+  'https://luvin-home.vercel.app',
+]
+
+/**
  * Origins this deployment trusts for state-changing browser requests.
  *
- * Built from Vercel's server-set environment (never from request headers): a
- * caller can forge Origin, Host and X-Forwarded-* but cannot set VERCEL_URL.
- * Local development has no such metadata, so the caller falls back to the
- * request's own origin.
+ * The fixed public origins above plus Vercel's server-set environment (never
+ * request headers): a caller can forge Origin, Host and X-Forwarded-* but
+ * cannot set VERCEL_URL. The Vercel values are extra entries, so a preview
+ * deployment still accepts its own URL.
  */
 export function trustedOrigins() {
-  return [process.env.VERCEL_PROJECT_PRODUCTION_URL, process.env.VERCEL_URL]
+  const fromVercel = [process.env.VERCEL_PROJECT_PRODUCTION_URL, process.env.VERCEL_URL]
     .filter(Boolean)
     .map((value) => `https://${String(value).replace(/^https?:\/\//, '').replace(/\/.*$/, '')}`)
+  return [...new Set([...PUBLIC_ORIGINS, ...fromVercel])]
 }
 
 export function isTrustedOrigin(req) {
   const origin = req.headers.origin
   if (!origin) return false
-  const allowed = trustedOrigins()
-  return allowed.length ? allowed.includes(origin) : origin === requestOrigin(req)
+  if (trustedOrigins().includes(origin)) return true
+  // Local development has no Vercel metadata: fall back to the request's own origin.
+  const onVercel = Boolean(process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL)
+  return !onVercel && origin === requestOrigin(req)
 }

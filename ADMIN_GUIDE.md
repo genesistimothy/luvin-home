@@ -8,7 +8,8 @@ Admin authentication uses Google OAuth. No passwords are stored by LUVIN HOME. A
 
 Create a Google OAuth 2.0 Web application and register these redirect URIs:
 
-- Production: `https://luvin-home.vercel.app/api/auth/callback`
+- Production: `https://luvinhome.id/api/auth/callback`
+- Legacy (keep registered while the old address stays live): `https://luvin-home.vercel.app/api/auth/callback`
 - Local Vercel development: `http://localhost:3000/api/auth/callback`
 
 ## Environment variables
