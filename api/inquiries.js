@@ -1,4 +1,5 @@
 import { json, readJson } from './_lib/http.js'
+import { sendInquiryNotification } from './_lib/notify.js'
 import { insertInquiry } from './_lib/supabase.js'
 import { verifyTurnstile } from './_lib/turnstile.js'
 
@@ -58,7 +59,13 @@ export default async function handler(req, res) {
     const { inquiry, errors } = validateInquiry(body)
     if (errors) return json(res, 400, { error: errors.join(' ') })
 
-    await insertInquiry(inquiry)
+    const saved = await insertInquiry(inquiry)
+
+    // The inquiry is saved; telling the owners is best effort and can never fail the request.
+    if (saved?.id) {
+      const outcome = await sendInquiryNotification(saved).catch(() => ({ sent: false, reason: 'unexpected error' }))
+      if (!outcome.sent && outcome.reason !== 'not configured') console.error(`Inquiry notification not sent: ${outcome.reason}`)
+    }
     return json(res, 201, { ok: true })
   } catch {
     return json(res, 500, { error: 'Failed to send request.' })

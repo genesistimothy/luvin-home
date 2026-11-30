@@ -105,12 +105,15 @@ export async function patchContentRowIfUnchanged(id, expectedUpdatedAt, patch) {
 
 
 
+/** Returns the stored row (with id and created_at) so the notification can link to it. */
 export async function insertInquiry(row) {
-  await request('/rest/v1/inquiries', {
+  const response = await request('/rest/v1/inquiries', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+    headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' },
     body: JSON.stringify(row),
   })
+  const rows = await response.json().catch(() => [])
+  return Array.isArray(rows) ? rows[0] || null : null
 }
 
 export async function uploadReferenceImage(buffer, contentType, filename) {
