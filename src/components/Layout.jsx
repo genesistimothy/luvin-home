@@ -4,6 +4,7 @@ import Footer from "./Footer";
 import FloatingWhatsApp from "./FloatingWhatsApp";
 import { createWhatsAppLink } from "../config/contact";
 import { useCmsContent, useHomepageSeo } from "../hooks/useCmsContent";
+import { useCanonicalUrl } from "../hooks/useCanonicalUrl";
 import { SavedProductsProvider } from "../context/SavedProductsContext";
 import { getScenarioContent } from "../data/devWorstCase";
 import DevDataToggle from "../dev/DevDataToggle";
@@ -21,6 +22,7 @@ export default function Layout() {
   const whatsAppLink = createWhatsAppLink(siteSettings.defaultWhatsAppMessage, siteSettings.whatsAppNumber);
 
   useHomepageSeo(siteSettings);
+  useCanonicalUrl();
 
   return (
     <SavedProductsProvider>
