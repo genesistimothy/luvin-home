@@ -33,7 +33,7 @@ export function InquiriesPage() {
     return state.inquiries.filter((item) => {
       if (filter !== 'all' && item.status !== filter) return false
       if (!term) return true
-      return [item.name, item.contact, item.serviceName, item.preview].some((value) => String(value || '').toLowerCase().includes(term))
+      return [item.name, item.contact, item.phone, item.serviceName, item.preview].some((value) => String(value || '').toLowerCase().includes(term))
     })
   }, [state.inquiries, filter, search])
 
@@ -50,7 +50,7 @@ export function InquiriesPage() {
       {state.loading ? <div className="admin-table-loading admin-skeleton"/> : filtered.length ? <div className="admin-product-table-wrap"><table className="admin-product-table admin-inquiry-table"><thead><tr><th>Received</th><th>Name</th><th>Contact</th><th>About</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead><tbody>{filtered.map((item) => <tr key={item.id}>
         <td>{formatDateTime(item.createdAt)}</td>
         <td><strong>{item.name}</strong></td>
-        <td>{item.contact}</td>
+        <td>{item.contact}{item.phone ? <small className="admin-inquiry-phone">{item.phone}</small> : null}</td>
         <td><span className="admin-inquiry-about">{item.serviceName || 'General message'}{item.hasPhoto ? <ImageIcon size={13} aria-label="Has reference photo"/> : null}<small>{item.preview}</small></span></td>
         <td><StatusBadge status={item.status}/></td>
         <td><AdminLink className="admin-icon-link" to={`/admin/inquiries/${item.id}`}>Open</AdminLink></td>
@@ -101,6 +101,7 @@ export function InquiryDetailPage({id}) {
       <section className="admin-panel admin-inquiry-main">
         <dl className="admin-inquiry-fields">
           <Field label="Contact">{inquiry.contact}</Field>
+          <Field label="Phone">{inquiry.phone}</Field>
           <Field label="Service">{inquiry.serviceName}</Field>
           <Field label="Room type">{inquiry.roomType}</Field>
           <Field label="Budget">{inquiry.budgetRange}</Field>
@@ -116,12 +117,14 @@ export function InquiryDetailPage({id}) {
       </section>
       <aside className="admin-panel admin-inquiry-side">
         <h2 className="admin-inquiry-heading">Reply</h2>
-        {inquiry.reply
-          ? <>
-            <a className="admin-primary-button" href={inquiry.reply.url} target="_blank" rel="noreferrer">{inquiry.reply.kind === 'whatsapp' ? <MessageCircle size={17}/> : <Mail size={17}/>} {inquiry.reply.kind === 'whatsapp' ? 'Reply on WhatsApp' : 'Reply in Gmail'}</a>
-            {inquiry.reply.mailto && <a className="admin-muted-link admin-reply-alt" href={inquiry.reply.mailto}>Open in mail app</a>}
-          </>
-          : <p className="admin-muted">No reply link: the contact is neither a phone number nor an email.</p>}
+        {inquiry.replies.length
+          ? <div className="admin-reply-buttons">
+            {inquiry.replies.map((reply, index) => <div key={reply.kind}>
+              <a className={index === 0 ? 'admin-primary-button' : 'admin-secondary-button'} href={reply.url} target="_blank" rel="noreferrer">{reply.kind === 'whatsapp' ? <MessageCircle size={17}/> : <Mail size={17}/>} {reply.kind === 'whatsapp' ? 'Reply on WhatsApp' : 'Reply in Gmail'}</a>
+              {reply.mailto && <a className="admin-muted-link admin-reply-alt" href={reply.mailto}>Open in mail app</a>}
+            </div>)}
+          </div>
+          : <p className="admin-muted">No reply link: there is no phone number or email.</p>}
         <h2 className="admin-inquiry-heading">Status</h2>
         <div className="admin-status-buttons">
           {STATUSES.map((status) => <button key={status} disabled={saving || inquiry.status === status} className={`admin-secondary-button ${inquiry.status === status ? 'is-current' : ''}`} onClick={() => setStatus(status)}>{STATUS_LABEL[status]}</button>)}
