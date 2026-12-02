@@ -18,11 +18,11 @@ export default function ProjectsPage() {
 
   return (
     <section className="section-shell bg-cream pt-32 lg:pt-40">
-      <div className="mx-auto max-w-7xl">
+      <div className="site-container">
         <Breadcrumb items={[{ label: "Home", to: "/" }, { label: "Projects" }]} />
         <div className="mt-6 max-w-2xl">
           <p className="section-kicker">Projects</p>
-          <h1 className="mt-4 font-display text-[2.35rem] leading-[1.08] tracking-[-0.025em] text-cocoa sm:text-5xl">
+          <h1 className="mt-4 section-title">
             Our Projects
           </h1>
           <p className="mt-6 leading-8 text-cocoa/[0.68]">Case studies of spaces we&apos;ve designed and brought to life with our clients.</p>

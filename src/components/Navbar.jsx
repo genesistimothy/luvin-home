@@ -4,6 +4,7 @@ import { ChevronDown, Heart, Menu, MessageCircle, Scale, X } from "lucide-react"
 import { serviceLinks } from "../data/services";
 import { slugify } from "../lib/slug";
 import { useSavedProducts } from "../context/SavedProductsContext";
+import { SHOW_PROJECTS_BLOG, SHOW_WISHLIST_COMPARE } from "../config/features";
 
 const externalLinkProps = {
   target: "_blank",
@@ -116,11 +117,14 @@ export default function Navbar({ siteSettings, collections, whatsAppLink }) {
   const mobileLinks = [
     ["Products", "/products"],
     ["Services", "/services"],
-    ["Projects", "/projects"],
-    ["Blog", "/blog"],
+    ...(SHOW_PROJECTS_BLOG ? [["Projects", "/projects"], ["Blog", "/blog"]] : []),
     ["Contact Us", "/contact"],
-    [`Wishlist${wishlist.length ? ` (${wishlist.length})` : ""}`, "/wishlist"],
-    [`Compare${compareIds.length ? ` (${compareIds.length})` : ""}`, "/compare"],
+    ...(SHOW_WISHLIST_COMPARE
+      ? [
+          [`Wishlist${wishlist.length ? ` (${wishlist.length})` : ""}`, "/wishlist"],
+          [`Compare${compareIds.length ? ` (${compareIds.length})` : ""}`, "/compare"],
+        ]
+      : []),
   ];
 
   return (
@@ -128,7 +132,7 @@ export default function Navbar({ siteSettings, collections, whatsAppLink }) {
       className={`fixed inset-x-0 top-0 z-50 border-b pt-[env(safe-area-inset-top)] backdrop-blur-xl transition-colors duration-200 ${isScrolled ? "border-cocoa/10 bg-cream/[0.94] shadow-[0_12px_40px_rgba(62,44,35,0.07)]" : "border-white/[0.35] bg-cream/[0.88]"}`}
     >
       <nav
-        className={`safe-x mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-y-2 px-4 sm:px-8 ${isScrolled ? "py-3" : "py-4"}`}
+        className={`safe-x site-container flex flex-wrap items-center justify-between gap-y-2 px-4 sm:px-8 ${isScrolled ? "py-3" : "py-4"}`}
       >
         <Link to="/" className="flex min-w-0 items-center gap-2 sm:gap-3" aria-label="Luvin Home — home" onClick={closeMenu}>
           <img src="/luvin-logo-mark.svg" alt="" className="h-10 w-auto shrink-0" />
@@ -142,25 +146,33 @@ export default function Navbar({ siteSettings, collections, whatsAppLink }) {
         <div className="hidden items-center gap-8 text-[0.82rem] font-semibold tracking-[0.02em] lg:flex">
           <NavDropdown label="Products" items={productItems} />
           <NavDropdown label="Services" items={serviceItems} />
-          <NavLink to="/projects" className={navLinkClass}>
-            Projects
-          </NavLink>
-          <NavLink to="/blog" className={navLinkClass}>
-            Blog
-          </NavLink>
+          {SHOW_PROJECTS_BLOG && (
+            <>
+              <NavLink to="/projects" className={navLinkClass}>
+                Projects
+              </NavLink>
+              <NavLink to="/blog" className={navLinkClass}>
+                Blog
+              </NavLink>
+            </>
+          )}
           <NavLink to="/contact" className={navLinkClass}>
             Contact Us
           </NavLink>
         </div>
         <div className="flex items-center gap-2">
-          <NavIconLink to="/wishlist" label="Wishlist" count={wishlist.length}>
-            <Heart size={19} aria-hidden="true" />
-          </NavIconLink>
-          <span className="hidden min-[360px]:inline-flex">
-            <NavIconLink to="/compare" label="Compare products" count={compareIds.length}>
-              <Scale size={19} aria-hidden="true" />
-            </NavIconLink>
-          </span>
+          {SHOW_WISHLIST_COMPARE && (
+            <>
+              <NavIconLink to="/wishlist" label="Wishlist" count={wishlist.length}>
+                <Heart size={19} aria-hidden="true" />
+              </NavIconLink>
+              <span className="hidden min-[360px]:inline-flex">
+                <NavIconLink to="/compare" label="Compare products" count={compareIds.length}>
+                  <Scale size={19} aria-hidden="true" />
+                </NavIconLink>
+              </span>
+            </>
+          )}
           <a
             href={whatsAppLink}
             {...externalLinkProps}

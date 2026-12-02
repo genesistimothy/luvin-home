@@ -11,11 +11,11 @@ export default function ServicesPage() {
 
   return (
     <section className="section-shell bg-cream pt-32 lg:pt-40">
-      <div className="mx-auto max-w-7xl">
+      <div className="site-container">
         <Breadcrumb items={[{ label: "Home", to: "/" }, { label: "Services" }]} />
         <div className="mt-6 max-w-2xl">
           <p className="section-kicker">Services</p>
-          <h1 className="mt-4 font-display text-[2.35rem] leading-[1.08] tracking-[-0.025em] text-cocoa sm:text-5xl">
+          <h1 className="mt-4 section-title">
             Our Services
           </h1>
           <p className="mt-6 leading-8 text-cocoa/[0.68]">

@@ -13,11 +13,11 @@ export default function WishlistPage() {
 
   return (
     <section className="section-shell bg-cream pt-32 lg:pt-40">
-      <div className="mx-auto max-w-7xl">
+      <div className="site-container">
         <Breadcrumb items={[{ label: "Home", to: "/" }, { label: "Wishlist" }]} />
         <div className="mt-6">
           <p className="section-kicker">Wishlist</p>
-          <h1 className="mt-4 font-display text-[2.35rem] leading-[1.08] tracking-[-0.025em] text-cocoa sm:text-5xl">
+          <h1 className="mt-4 section-title">
             Saved Products
           </h1>
         </div>

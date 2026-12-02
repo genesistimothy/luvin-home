@@ -4,8 +4,8 @@ export default function Footer({ siteSettings, whatsAppLink }) {
   const socialLinks = getSocialLinks({ whatsAppLink, instagramUrl: siteSettings.instagramUrl });
 
   return (
-    <footer className="safe-x text-cream/[0.68] bg-[#2a1d18] px-5 py-20 sm:px-8 lg:py-24">
-      <div className="mx-auto max-w-7xl">
+    <footer className="safe-x text-cream/[0.68] bg-[#2a1d18] px-5 pb-28 pt-16 sm:px-8 lg:pb-24 lg:pt-20">
+      <div className="site-container">
         <div className="flex flex-col items-center gap-5 text-center">
           <img src="/luvin-logo-mark.svg" alt="" className="h-12 w-auto" />
           <h3 className="font-display text-3xl tracking-[-0.02em] text-cream">{siteSettings.brandName}</h3>

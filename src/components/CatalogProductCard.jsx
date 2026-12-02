@@ -4,6 +4,7 @@ import { ArrowRight, Check, Heart, MessageCircle, Scale } from "lucide-react";
 import ProductVisualPlaceholder from "./ProductVisualPlaceholder";
 import { askMessage } from "../lib/ask";
 import { createWhatsAppLink } from "../config/contact";
+import { SHOW_WISHLIST_COMPARE } from "../config/features";
 import { erpStockInfo } from "../lib/erpVariants";
 import { productSlug } from "../lib/slug";
 import { sanityImageUrl, sanityImageSrcSet } from "../lib/sanityImage";
@@ -53,15 +54,17 @@ export default function CatalogProductCard({ product }) {
         ) : (
           <ProductVisualPlaceholder category={product.category} />
         )}
-        <button
-          type="button"
-          onClick={() => toggleWishlist(slug)}
-          aria-label={wishlisted ? "Remove from wishlist" : "Save to wishlist"}
-          aria-pressed={wishlisted}
-          className={`absolute right-4 top-4 inline-grid h-9 w-9 place-items-center rounded-full backdrop-blur-md transition motion-safe:active:scale-90 ${wishlisted ? "bg-clay text-cream" : "bg-cream/[0.85] text-cocoa hover:bg-cream"}`}
-        >
-          <Heart size={16} fill={wishlisted ? "currentColor" : "none"} />
-        </button>
+        {SHOW_WISHLIST_COMPARE && (
+          <button
+            type="button"
+            onClick={() => toggleWishlist(slug)}
+            aria-label={wishlisted ? "Remove from wishlist" : "Save to wishlist"}
+            aria-pressed={wishlisted}
+            className={`absolute right-4 top-4 inline-grid h-9 w-9 place-items-center rounded-full backdrop-blur-md transition motion-safe:active:scale-90 ${wishlisted ? "bg-clay text-cream" : "bg-cream/[0.85] text-cocoa hover:bg-cream"}`}
+          >
+            <Heart size={16} fill={wishlisted ? "currentColor" : "none"} />
+          </button>
+        )}
       </div>
       <div className="flex flex-1 flex-col p-6">
         <h3
@@ -94,21 +97,23 @@ export default function CatalogProductCard({ product }) {
             Detail <ArrowRight size={14} aria-hidden="true" />
           </Link>
         </div>
-        <button
-          type="button"
-          onClick={() => toggleCompare(slug)}
-          disabled={compareDisabled}
-          className={`mt-3 inline-flex items-center justify-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold transition motion-safe:active:scale-[0.98] ${
-            compared
-              ? "border-clay bg-clay/10 text-clay-strong"
-              : compareDisabled
-                ? "cursor-not-allowed border-oat/50 text-cocoa/30"
-                : "border-oat/60 text-cocoa/70 hover:border-clay/40 hover:text-clay-strong"
-          }`}
-        >
-          {compared ? <Check size={14} /> : <Scale size={14} />}
-          {compared ? "Added to Compare" : "Compare"}
-        </button>
+        {SHOW_WISHLIST_COMPARE && (
+          <button
+            type="button"
+            onClick={() => toggleCompare(slug)}
+            disabled={compareDisabled}
+            className={`mt-3 inline-flex items-center justify-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold transition motion-safe:active:scale-[0.98] ${
+              compared
+                ? "border-clay bg-clay/10 text-clay-strong"
+                : compareDisabled
+                  ? "cursor-not-allowed border-oat/50 text-cocoa/30"
+                  : "border-oat/60 text-cocoa/70 hover:border-clay/40 hover:text-clay-strong"
+            }`}
+          >
+            {compared ? <Check size={14} /> : <Scale size={14} />}
+            {compared ? "Added to Compare" : "Compare"}
+          </button>
+        )}
       </div>
     </article>
   );

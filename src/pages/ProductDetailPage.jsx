@@ -4,6 +4,7 @@ import { ArrowRight, Check, ChevronLeft, ChevronRight, Heart, Maximize2, Message
 import Breadcrumb from "../components/Breadcrumb";
 import ProductVisualPlaceholder from "../components/ProductVisualPlaceholder";
 import { createWhatsAppLink } from "../config/contact";
+import { SHOW_WISHLIST_COMPARE } from "../config/features";
 import { askMessage } from "../lib/ask";
 import { erpStockInfo, erpVariants, hasColourLabels } from "../lib/erpVariants";
 import { productSlug } from "../lib/slug";
@@ -199,7 +200,7 @@ export default function ProductDetailPage() {
 
   return (
     <section className="section-shell bg-cream pt-32 lg:pt-40">
-      <div className="mx-auto max-w-6xl">
+      <div className="site-container">
         <Breadcrumb
           items={[
             { label: "Home", to: "/" },
@@ -322,30 +323,34 @@ export default function ProductDetailPage() {
                 <MessageCircle size={18} />
                 {isComingSoon ? "Notify Me via WhatsApp" : "Ask on WhatsApp"}
               </a>
-              <button
-                type="button"
-                onClick={() => toggleWishlist(slug)}
-                aria-pressed={wishlisted}
-                className={`premium-button inline-flex items-center justify-center gap-2 border px-6 py-4 text-sm font-bold transition ${wishlisted ? "border-clay bg-clay/10 text-clay-strong" : "border-cocoa/25 text-cocoa hover:border-clay/40 hover:text-clay-strong"}`}
-              >
-                <Heart size={18} fill={wishlisted ? "currentColor" : "none"} />
-                {wishlisted ? "Saved" : "Wishlist"}
-              </button>
-              <button
-                type="button"
-                onClick={() => toggleCompare(slug)}
-                disabled={compareDisabled}
-                className={`premium-button inline-flex items-center justify-center gap-2 border px-6 py-4 text-sm font-bold transition ${
-                  compared
-                    ? "border-clay bg-clay/10 text-clay-strong"
-                    : compareDisabled
-                      ? "cursor-not-allowed border-cocoa/10 text-cocoa/30"
-                      : "border-cocoa/25 text-cocoa hover:border-clay/40 hover:text-clay-strong"
-                }`}
-              >
-                {compared ? <Check size={18} /> : <Scale size={18} />}
-                {compared ? "Added" : "Compare"}
-              </button>
+              {SHOW_WISHLIST_COMPARE && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => toggleWishlist(slug)}
+                    aria-pressed={wishlisted}
+                    className={`premium-button inline-flex items-center justify-center gap-2 border px-6 py-4 text-sm font-bold transition ${wishlisted ? "border-clay bg-clay/10 text-clay-strong" : "border-cocoa/25 text-cocoa hover:border-clay/40 hover:text-clay-strong"}`}
+                  >
+                    <Heart size={18} fill={wishlisted ? "currentColor" : "none"} />
+                    {wishlisted ? "Saved" : "Wishlist"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => toggleCompare(slug)}
+                    disabled={compareDisabled}
+                    className={`premium-button inline-flex items-center justify-center gap-2 border px-6 py-4 text-sm font-bold transition ${
+                      compared
+                        ? "border-clay bg-clay/10 text-clay-strong"
+                        : compareDisabled
+                          ? "cursor-not-allowed border-cocoa/10 text-cocoa/30"
+                          : "border-cocoa/25 text-cocoa hover:border-clay/40 hover:text-clay-strong"
+                    }`}
+                  >
+                    {compared ? <Check size={18} /> : <Scale size={18} />}
+                    {compared ? "Added" : "Compare"}
+                  </button>
+                </>
+              )}
             </div>
 
             {specs.length > 0 && (

@@ -87,10 +87,22 @@ section[id] {
 }
 
 @layer components {
+  /* One spacing and width system for the whole site:
+     - sections breathe 64px (mobile) / 80px (tablet) / 96px (desktop) top and bottom
+     - content sits in a centred 1200px container; only backgrounds and the hero image run full width
+     - section and page titles share one scale (36px mobile, up to 52px desktop); the hero stays larger */
   .section-shell {
-    @apply px-5 py-24 sm:px-8 sm:py-28 lg:py-32;
+    @apply px-5 py-16 sm:px-8 sm:py-20 lg:py-24;
     padding-left: max(1.25rem, env(safe-area-inset-left));
     padding-right: max(1.25rem, env(safe-area-inset-right));
+  }
+
+  .site-container {
+    @apply mx-auto w-full max-w-[1200px];
+  }
+
+  .section-title {
+    @apply text-balance font-display text-[2.25rem] leading-[1.1] tracking-[-0.025em] text-cocoa sm:text-[2.75rem] lg:text-[3.25rem];
   }
 
   .section-kicker {

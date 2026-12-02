@@ -8,7 +8,7 @@ import {homepageEditorView, validateHomepageInput} from '../api/_lib/homepage.js
 import {SESSION_COOKIE, signValue} from '../api/_lib/session.js'
 import {askMessage} from '../src/lib/ask.js'
 import {products} from '../src/data/products.js'
-import {findSegment, heroDescription, mission, segmentContactMessage, segments, splitInitial, vision} from '../src/data/homeCopy.js'
+import {findSegment, heroDescription, mission, segmentContactMessage, segments, splitInitial, splitMissionLine, vision} from '../src/data/homeCopy.js'
 
 Object.assign(process.env, {
   ADMIN_SESSION_SECRET: 'test-secret-that-is-longer-than-thirty-two-characters',
@@ -225,6 +225,27 @@ test("the owner's final copy is used exactly: subheadline, vision, LUVIN acrosti
   assert.match(fallback, /seoDefaultDescription: heroDescription,/)
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
   assert.equal(html.split(`content="${heroDescription}"`).length - 1, 2, 'description and og:description')
+})
+
+test('mission lines split into a gold letter, a bold phrase and a muted description, with no broken words', () => {
+  const parts = mission.map((line) => splitMissionLine(line))
+  assert.deepEqual(parts.map((part) => part.letter).join(''), 'LUVIN')
+  assert.deepEqual(parts.map((part) => part.lead), ['Listen first', 'Unite everything', 'Value quality', 'Inspire every space', 'Nurture comfort'])
+  assert.equal(parts[0].description, "Understand every client's needs, space, and lifestyle.")
+  assert.equal(parts[4].description, 'Make elegance feel easy, every single day.')
+  for (const [index, part] of parts.entries()) assert.equal(`${part.lead} — ${part.description}`, mission[index], 'nothing is lost or reflowed')
+  // a line without the dash is all phrase; an en dash also splits
+  assert.deepEqual(splitMissionLine('Just a phrase'), {letter: 'J', lead: 'Just a phrase', description: ''})
+  assert.equal(splitMissionLine('Alpha – beta').description, 'beta')
+  assert.deepEqual(splitMissionLine(''), {letter: '', lead: '', description: ''})
+})
+
+test('wishlist, compare, projects and blog are hidden by switches, and their routes remain', () => {
+  const features = readFileSync(new URL('../src/config/features.js', import.meta.url), 'utf8')
+  assert.match(features, /SHOW_WISHLIST_COMPARE = false/)
+  assert.match(features, /SHOW_PROJECTS_BLOG = false/)
+  const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8')
+  for (const route of ['wishlist', 'compare', 'projects', 'projects/:slug', 'blog', 'blog/:slug']) assert.ok(app.includes(`path="${route}"`), `route ${route} is kept`)
 })
 
 test('Ask on WhatsApp: the product name, the product message, and the chosen colour', () => {

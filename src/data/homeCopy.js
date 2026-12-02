@@ -39,6 +39,16 @@ export function segmentContactMessage(segment) {
   return `Hi Luvin Home, I'm looking for furniture for my ${String(segment.title || segment.key).toLowerCase()}. `;
 }
 
+/**
+ * A mission line "Listen first — Understand every client's needs." becomes the large letter (L), the bold
+ * phrase ("Listen first") and the muted description. A line without " — " is all phrase, no description.
+ */
+export function splitMissionLine(line) {
+  const text = String(line ?? "").trim();
+  const [lead, ...rest] = text.split(/\s+[—–]\s+/);
+  return { letter: lead.slice(0, 1), lead, description: rest.join(" — ") };
+}
+
 /** First letter and the rest of an acrostic line, so the initial can be set large. */
 export function splitInitial(line) {
   const text = String(line ?? "").trim();

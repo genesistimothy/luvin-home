@@ -14,7 +14,8 @@ test('index.html declares canonical, og:url and an absolute og:image on luvinhom
 test('sitemap.xml lists only luvinhome.id public pages', () => {
   const xml = read('public/sitemap.xml')
   const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])
-  assert.ok(locs.length >= 6)
+  assert.ok(locs.length >= 4)
+  assert.ok(!locs.some((loc) => /\/(projects|blog)$/.test(loc)), 'projects and blog are hidden from the site and the sitemap')
   for (const loc of locs) assert.ok(loc.startsWith('https://luvinhome.id/'), loc)
   assert.ok(!locs.some((loc) => /admin|api|wishlist|compare/.test(loc)))
 })

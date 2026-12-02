@@ -6,7 +6,9 @@ import {fetchSupabaseContent, supabaseContentEnabled} from '../lib/supabaseConte
 import {cmsContentQuery} from '../lib/queries'
 
 const populated = (value) => Array.isArray(value) && value.length > 0
-const CMS_CACHE_KEY = 'luvin:cmsContent:v1'
+// v2: older caches hold the previous copy and tagline, so they are dropped.
+const CMS_CACHE_KEY = 'luvin:cmsContent:v2'
+const RETIRED_TAGLINES = ['Stories of Living']
 
 function readCachedContent() {
   try {
@@ -35,6 +37,10 @@ function normalizeCms(data) {
   }
 
   const siteSettings = {...fallbackContent.siteSettings, ...(data.siteSettings || {})}
+  // A retired tagline still stored in the CMS must not hide the current one.
+  if (RETIRED_TAGLINES.includes(String(siteSettings.brandPromise ?? '').trim())) {
+    siteSettings.brandPromise = fallbackContent.siteSettings.brandPromise
+  }
   if (data.siteSettings?.openGraphImage) {
     siteSettings.openGraphImageUrl = sanityImageUrl(data.siteSettings.openGraphImage, {width: 1200, height: 630, quality: 88})
   }

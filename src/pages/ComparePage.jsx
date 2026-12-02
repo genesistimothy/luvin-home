@@ -27,12 +27,12 @@ export default function ComparePage() {
 
   return (
     <section className="section-shell bg-cream pt-32 lg:pt-40">
-      <div className="mx-auto max-w-6xl">
+      <div className="site-container">
         <Breadcrumb items={[{ label: "Home", to: "/" }, { label: "Compare" }]} />
         <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="section-kicker">Compare</p>
-            <h1 className="mt-4 font-display text-[2.35rem] leading-[1.08] tracking-[-0.025em] text-cocoa sm:text-5xl">
+            <h1 className="mt-4 section-title">
               Compare Products
             </h1>
           </div>

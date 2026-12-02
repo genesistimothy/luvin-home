@@ -100,7 +100,7 @@ export function ContentPage() {
         </div></section>
 
         <section className="admin-panel admin-form-section"><div><p className="admin-eyebrow">MISSION</p><h2>Our mission</h2></div>
-          <p className="admin-muted">Each line starts with a large gold letter. Start the lines with L, U, V, I, N to spell LUVIN.</p>
+          <p className="admin-muted">Write each line as Phrase — description: the phrase shows in bold next to a large gold letter, the description below it. Start the phrases with L, U, V, I, N to spell LUVIN.</p>
           <div className="admin-mission-list">
             {form.mission.map((line, index) => <div key={index} className="admin-mission-row">
               <span className="admin-mission-initial" aria-hidden="true">{splitInitial(line).initial || '·'}</span>

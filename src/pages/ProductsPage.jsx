@@ -55,7 +55,7 @@ export default function ProductsPage() {
 
   return (
     <section className="section-shell bg-cream pt-32 lg:pt-40">
-      <div className="mx-auto max-w-7xl">
+      <div className="site-container">
         <Breadcrumb
           items={
             activeCategory
@@ -66,7 +66,7 @@ export default function ProductsPage() {
         <div className="mt-6 flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <div>
             <p className="section-kicker">Catalog</p>
-            <h1 className="mt-4 font-display text-[2.35rem] leading-[1.08] tracking-[-0.025em] text-cocoa sm:text-5xl">
+            <h1 className="mt-4 section-title">
               {activeCategory ? activeCategory.name : "All Products"}
             </h1>
           </div>
