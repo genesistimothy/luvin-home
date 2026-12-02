@@ -2,7 +2,8 @@ import {useEffect, useState} from 'react'
 import {ImagePlus, LoaderCircle, Plus, Save, Trash2} from 'lucide-react'
 import {adminRequest} from './adminApi'
 import {ErrorState} from './DashboardPage'
-import {mission as defaultMission, segments as defaultSegments, splitInitial, vision as defaultVision} from '../data/homeCopy'
+import {heroOverlayValue, mission as defaultMission, segments as defaultSegments, splitInitial, vision as defaultVision} from '../data/homeCopy'
+import {dropRetired, RETIRED_COPY} from '../data/retiredCopy'
 import {fallbackContent} from '../data/fallbackContent'
 import './inquiries.css'
 
@@ -13,17 +14,24 @@ function Field({label, hint = '', children, wide = false}) {
   return <label className={`admin-field ${wide ? 'is-wide' : ''}`}><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>
 }
 
-/** The editor always shows something: the saved value, else the same fallback the website uses. */
-const toForm = (homepage) => ({
-  heroEyebrow: homepage.heroEyebrow ?? hero.heroEyebrow,
-  heroTitle: homepage.heroTitle ?? hero.heroTitle,
-  heroDescription: homepage.heroDescription ?? hero.heroDescription,
-  heroImage: homepage.heroImage || null,
-  heroStyle: homepage.heroStyle === 'fullbleed' ? 'fullbleed' : 'arch',
-  vision: homepage.vision ?? defaultVision,
-  mission: homepage.mission?.length ? homepage.mission : defaultMission,
-  segments: defaultSegments.map((fallback) => ({...fallback, ...(homepage.segments || []).find((segment) => segment.key === fallback.key)})),
-})
+/**
+ * The editor always shows something: the saved value, else the same fallback the website uses. A saved value
+ * that is retired copy (see retiredCopy.js) is shown as the current copy, so saving the form fixes the row.
+ */
+const toForm = (saved) => {
+  const homepage = dropRetired(saved, RETIRED_COPY.homepage, hero)
+  return {
+    heroEyebrow: homepage.heroEyebrow ?? hero.heroEyebrow,
+    heroTitle: homepage.heroTitle ?? hero.heroTitle,
+    heroDescription: homepage.heroDescription ?? hero.heroDescription,
+    heroImage: homepage.heroImage || null,
+    heroStyle: homepage.heroStyle === 'fullbleed' ? 'fullbleed' : 'arch',
+    heroOverlay: heroOverlayValue(homepage.heroOverlay),
+    vision: homepage.vision ?? defaultVision,
+    mission: homepage.mission?.length ? homepage.mission : defaultMission,
+    segments: defaultSegments.map((fallback) => ({...fallback, ...(homepage.segments || []).find((segment) => segment.key === fallback.key)})),
+  }
+}
 
 export function ContentPage() {
   const [form, setForm] = useState(null)
@@ -92,6 +100,7 @@ export function ContentPage() {
       <div className="admin-form-main">
         <section className="admin-panel admin-form-section"><div><p className="admin-eyebrow">HERO</p><h2>First impression</h2></div><div className="admin-form-grid">
           <Field label="Hero style" hint="Arch: text with an arch photo frame. Full-bleed: a large photo behind the text (use it once real photography is in)."><select value={form.heroStyle} onChange={(event) => update('heroStyle', event.target.value)}><option value="arch">Arch</option><option value="fullbleed">Full-bleed</option></select></Field>
+          <Field label="Full-bleed overlay" hint={`Darkness of the veil over a full-bleed photo: ${form.heroOverlay}% (20-60). Only used with the full-bleed style.`}><input type="range" min="20" max="60" step="5" value={form.heroOverlay} onChange={(event) => update('heroOverlay', Number(event.target.value))}/></Field>
           <Field label="Badge" hint="The small line above the headline."><input maxLength={120} value={form.heroEyebrow} onChange={(event) => update('heroEyebrow', event.target.value)}/></Field>
           <Field label="Headline" wide><input required maxLength={160} value={form.heroTitle} onChange={(event) => update('heroTitle', event.target.value)}/></Field>
           <Field label="Subheadline" wide><textarea rows={3} maxLength={400} value={form.heroDescription} onChange={(event) => update('heroDescription', event.target.value)}/></Field>

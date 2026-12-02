@@ -1,19 +1,35 @@
 import {useEffect, useState} from 'react'
 import {fallbackContent} from '../data/fallbackContent'
+import {dropRetired, RETIRED_COPY} from '../data/retiredCopy'
 import {sanityClient} from '../lib/sanityClient'
 import {sanityImageUrl} from '../lib/sanityImage'
 import {fetchSupabaseContent, supabaseContentEnabled} from '../lib/supabaseContent'
 import {cmsContentQuery} from '../lib/queries'
 
 const populated = (value) => Array.isArray(value) && value.length > 0
-// v2: older caches hold the previous copy and tagline, so they are dropped.
-const CMS_CACHE_KEY = 'luvin:cmsContent:v2'
-const RETIRED_TAGLINES = ['Stories of Living']
+// v3: older caches may hold the previous hero copy and tagline, so they are dropped (and anything
+// retired that is still in a cache or in the CMS is replaced by the current copy, see retiredCopy.js).
+const CMS_CACHE_KEY = 'luvin:cmsContent:v3'
+const COPY_KEYS = ['heroEyebrow', 'heroTitle', 'heroDescription', 'vision', 'mission', 'segments']
+
+const blank = (value) => value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0)
+
+/** The homepage and site settings with the current copy wherever the source is empty or holds retired copy. */
+function withCurrentCopy(homepage, siteSettings) {
+  const currentHomepage = {...homepage}
+  for (const key of COPY_KEYS) if (blank(currentHomepage[key])) currentHomepage[key] = fallbackContent.homepage[key]
+  return {
+    homepage: dropRetired(currentHomepage, RETIRED_COPY.homepage, fallbackContent.homepage),
+    siteSettings: dropRetired(siteSettings, RETIRED_COPY.siteSettings, fallbackContent.siteSettings),
+  }
+}
 
 function readCachedContent() {
   try {
     const raw = window.localStorage.getItem(CMS_CACHE_KEY)
-    return raw ? JSON.parse(raw) : null
+    if (!raw) return null
+    const cached = JSON.parse(raw)
+    return {...cached, ...withCurrentCopy(cached.homepage || {}, cached.siteSettings || {})}
   } catch {
     return null
   }
@@ -36,19 +52,17 @@ function normalizeCms(data) {
     }
   }
 
-  const siteSettings = {...fallbackContent.siteSettings, ...(data.siteSettings || {})}
-  // A retired tagline still stored in the CMS must not hide the current one.
-  if (RETIRED_TAGLINES.includes(String(siteSettings.brandPromise ?? '').trim())) {
-    siteSettings.brandPromise = fallbackContent.siteSettings.brandPromise
-  }
+  const mergedSettings = {...fallbackContent.siteSettings, ...(data.siteSettings || {})}
   if (data.siteSettings?.openGraphImage) {
-    siteSettings.openGraphImageUrl = sanityImageUrl(data.siteSettings.openGraphImage, {width: 1200, height: 630, quality: 88})
+    mergedSettings.openGraphImageUrl = sanityImageUrl(data.siteSettings.openGraphImage, {width: 1200, height: 630, quality: 88})
   }
+  // A retired or empty value still stored in the CMS must never hide the current copy.
+  const current = withCurrentCopy(homepage, mergedSettings)
 
   return {
     ...fallbackContent,
-    homepage,
-    siteSettings,
+    homepage: current.homepage,
+    siteSettings: current.siteSettings,
     collections: populated(data.collections) ? data.collections : fallbackContent.collections,
     products: populated(data.products)
       ? data.products.map((product) => ({

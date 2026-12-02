@@ -19,7 +19,7 @@ export default function BlogDetailPage() {
 
   if (!article) {
     return (
-      <section className="section-shell flex min-h-[60vh] items-center bg-cream pt-32 lg:pt-40">
+      <section className="page-shell flex min-h-[60vh] items-center bg-cream">
         <div className="mx-auto max-w-xl text-center">
           <p className="section-kicker">404</p>
           <h1 className="mt-4 font-display text-3xl text-cocoa sm:text-4xl">Article not found.</h1>
@@ -35,7 +35,7 @@ export default function BlogDetailPage() {
   }
 
   return (
-    <section className="section-shell bg-cream pt-32 lg:pt-40">
+    <section className="page-shell bg-cream">
       <div className="mx-auto max-w-3xl">
         <Breadcrumb items={[{ label: "Home", to: "/" }, { label: "Blog", to: "/blog" }, { label: article.title }]} />
 

@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import { ArrowRight, Briefcase, Building2, Home, Trees } from "lucide-react";
-import { vision as defaultVision, mission as defaultMission, segments as defaultSegments, splitEmphasis, splitMissionLine } from "../data/homeCopy";
+import { heroOverlayValue, vision as defaultVision, mission as defaultMission, segments as defaultSegments, splitEmphasis, splitMissionLine } from "../data/homeCopy";
 import { sanityImageSrcSet } from "../lib/sanityImage";
 
 function useScrollReveal(content) {
@@ -110,7 +110,11 @@ function Hero({ homepage }) {
           }}
         />
         {/* A flat veil keeps the text readable on any photo. */}
-        <div className="absolute inset-0 -z-10 bg-cocoa/60" aria-hidden="true" />
+        <div
+          className="absolute inset-0 -z-10"
+          style={{ backgroundColor: `rgba(43, 31, 24, ${heroOverlayValue(homepage.heroOverlay) / 100})` }}
+          aria-hidden="true"
+        />
         <div className="safe-x px-5 pt-[var(--header-h)] sm:px-8">
           <div className="site-container flex min-h-[calc(100svh-var(--header-h))] items-center py-14 lg:py-20">{text}</div>
         </div>

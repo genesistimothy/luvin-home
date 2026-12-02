@@ -4,12 +4,13 @@ import {join} from 'node:path'
 import test from 'node:test'
 import {fileURLToPath} from 'node:url'
 import dashboard from '../api/admin/dashboard.js'
-import {homepageEditorView, validateHomepageInput} from '../api/_lib/homepage.js'
+import {homepageEditorView, overlayPercent, validateHomepageInput} from '../api/_lib/homepage.js'
+import {dropRetired, RETIRED_COPY} from '../src/data/retiredCopy.js'
 import {SESSION_COOKIE, signValue} from '../api/_lib/session.js'
 import {askMessage} from '../src/lib/ask.js'
 import {products} from '../src/data/products.js'
 import {formatDeliveryArea, formatHours, formatWhatsAppDisplay} from '../src/config/contact.js'
-import {applyPrefill, findSegment, heroDescription, mission, segmentContactMessage, segments, splitEmphasis, splitInitial, splitMissionLine, vision} from '../src/data/homeCopy.js'
+import {applyPrefill, findSegment, heroDescription, heroOverlayValue, mission, segmentContactMessage, segments, splitEmphasis, splitInitial, splitMissionLine, vision} from '../src/data/homeCopy.js'
 
 Object.assign(process.env, {
   ADMIN_SESSION_SECRET: 'test-secret-that-is-longer-than-thirty-two-characters',
@@ -77,7 +78,7 @@ test('hero image: https only, null clears, variants are filtered', () => {
 
 test('the editor view only exposes the editable fields', () => {
   const view = homepageEditorView({heroTitle: 'T', faqTitle: 'not editable', intelligenceTitle: 'nope'})
-  assert.deepEqual(Object.keys(view).sort(), ['heroDescription', 'heroEyebrow', 'heroImage', 'heroStyle', 'heroTitle', 'mission', 'segments', 'vision'])
+  assert.deepEqual(Object.keys(view).sort(), ['heroDescription', 'heroEyebrow', 'heroImage', 'heroOverlay', 'heroStyle', 'heroTitle', 'mission', 'segments', 'vision'])
   assert.equal(view.heroTitle, 'T')
   assert.equal(view.vision, null)
 })
@@ -262,6 +263,90 @@ test('headline emphasis, contact prefill and contact detail formatting', () => {
   assert.equal(formatHours(null), '')
   assert.equal(formatDeliveryArea('Indonesia'), 'Across Indonesia')
   assert.equal(formatDeliveryArea('Jakarta only'), 'Jakarta only')
+})
+
+test('the final hero copy wins over every retired source: Sanity/Supabase rows, caches, editor defaults', () => {
+  const current = {
+    heroEyebrow: 'Elegant living, made comfy', heroTitle: 'Bring Out the Best in Every Space.', heroDescription,
+    vision, mission, segments,
+  }
+  // A row (or an old cached copy) carrying the retired hero copy
+  const old = {
+    heroEyebrow: 'Thoughtful furniture for the life within',
+    heroTitle: 'Every Space Tells a Story.',
+    heroDescription: 'We create timeless, comfortable pieces for the rooms where life unfolds—and the homes people love coming back to.',
+    vision: 'To become the quiet, lasting presence in every home we help shape — furniture that feels less like a purchase, and more like it always belonged.',
+    mission: ['Choosing honest materials and considered proportions over passing trends.', 'x', 'y'],
+    heroImage: {url: 'https://x.supabase.co/keep.webp'},
+  }
+  const fixed = dropRetired(old, RETIRED_COPY.homepage, current)
+  for (const key of ['heroEyebrow', 'heroTitle', 'heroDescription', 'vision', 'mission']) assert.deepEqual(fixed[key], current[key], key)
+  assert.deepEqual(fixed.heroImage, old.heroImage, 'everything else is kept')
+  // the owner's own wording is never touched
+  const own = {heroTitle: 'Our own headline', heroEyebrow: 'Our badge', mission: ['Custom line']}
+  assert.deepEqual(dropRetired(own, RETIRED_COPY.homepage, current), own)
+  // settings
+  const settings = dropRetired(
+    {brandPromise: 'Stories of Living', seoDefaultTitle: 'Luvin Home — Thoughtful Furniture for Everyday Living', seoDefaultDescription: 'Discover timeless, comfortable furniture designed for the rooms where life unfolds.'},
+    RETIRED_COPY.siteSettings,
+    {brandPromise: 'Elegant living, made comfy', seoDefaultTitle: 'Luvin Home | Bring Out the Best in Every Space', seoDefaultDescription: heroDescription},
+  )
+  assert.deepEqual(settings, {brandPromise: 'Elegant living, made comfy', seoDefaultTitle: 'Luvin Home | Bring Out the Best in Every Space', seoDefaultDescription: heroDescription})
+
+  // every place that supplies the hero uses the final copy and the cache key was bumped
+  const fallback = readFileSync(new URL('../src/data/fallbackContent.js', import.meta.url), 'utf8')
+  assert.match(fallback, /heroEyebrow: 'Elegant living, made comfy'/)
+  assert.match(fallback, /heroTitle: 'Bring Out the Best in Every Space\.'/)
+  const cms = readFileSync(new URL('../src/hooks/useCmsContent.js', import.meta.url), 'utf8')
+  assert.match(cms, /luvin:cmsContent:v3/)
+  assert.match(cms, /withCurrentCopy/)
+  const editor = readFileSync(new URL('../src/admin/ContentPage.jsx', import.meta.url), 'utf8')
+  assert.match(editor, /dropRetired\(saved, RETIRED_COPY\.homepage, hero\)/)
+  assert.ok(!readFileSync(new URL('../index.html', import.meta.url), 'utf8').includes('Every Space Tells a Story'))
+})
+
+test('a stored WhatsApp message that still names a retired product is replaced by the current name', () => {
+  assert.equal(
+    askMessage({name: 'Arlo Armchair', whatsAppMessage: 'Hello Luvin Home, I would like to know more about the Sierra Woven Sofa - Armchair.'}),
+    'Hello Luvin Home, I would like to ask about the Arlo Armchair.',
+  )
+  for (const stale of ['Aurelia 131 Dining Set', 'Arden Dining Chair', 'aurelia 131 sintered stone dining table']) {
+    assert.ok(!askMessage({name: 'Elora X', whatsAppMessage: `Hello, about the ${stale}.`}).includes(stale.split(' ')[0]))
+  }
+  assert.equal(askMessage({name: 'Elora Dining Set', whatsAppMessage: 'Hello Luvin Home, I would like to know more about the Elora Dining Set.'}), 'Hello Luvin Home, I would like to know more about the Elora Dining Set.')
+})
+
+test('full-bleed overlay strength: 20-60 percent, default 40, in the editor, the server and the page', () => {
+  for (const [input, expected] of [[undefined, 40], [null, 40], ['', 40], ['abc', 40], [40, 40], [20, 20], [60, 60], [10, 20], [0, 20], [90, 60], [33.4, 33], ['55', 55], [-5, 20]]) {
+    assert.equal(overlayPercent(input), expected, String(input))
+    assert.equal(heroOverlayValue(input), expected, `client ${String(input)}`)
+  }
+  assert.equal(validateHomepageInput({...valid(), heroOverlay: 25}).fields.heroOverlay, 25)
+  assert.equal(validateHomepageInput({...valid()}).fields.heroOverlay, 40)
+  assert.equal(validateHomepageInput({...valid(), heroOverlay: 999}).fields.heroOverlay, 60)
+  assert.equal(homepageEditorView({heroOverlay: 30}).heroOverlay, 30)
+  assert.equal(homepageEditorView({}).heroOverlay, null)
+  const home = readFileSync(new URL('../src/pages/HomePage.jsx', import.meta.url), 'utf8')
+  assert.match(home, /heroOverlayValue\(homepage\.heroOverlay\) \/ 100/)
+})
+
+test('inner pages share the 1200px container with the header, and the footer is tight', () => {
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8')
+  assert.match(css, /\.page-shell \{\s*@apply px-5 pb-16 sm:px-8 lg:pb-24;\s*padding-top: calc\(var\(--header-h\) \+ 2rem\);/)
+  assert.match(css, /padding-top: calc\(var\(--header-h\) \+ 3\.5rem\);/)
+  const nav = readFileSync(new URL('../src/components/Navbar.jsx', import.meta.url), 'utf8')
+  assert.match(nav, /<nav className="safe-x px-5 py-3\.5 sm:px-8">\s*[\s\S]*?<div className="site-container/, 'the header container has the same outer padding as page sections')
+  for (const page of ['ProductsPage', 'ProductDetailPage', 'ServicesPage', 'ServiceDetailPage', 'ContactPage']) {
+    const source = readFileSync(new URL(`../src/pages/${page}.jsx`, import.meta.url), 'utf8')
+    assert.match(source, /className="page-shell /, `${page} uses page-shell`)
+    assert.match(source, /site-container/, `${page} uses the shared container`)
+    assert.ok(!/pt-32 lg:pt-40/.test(source), `${page} has no old top padding`)
+  }
+  const footer = readFileSync(new URL('../src/components/Footer.jsx', import.meta.url), 'utf8')
+  assert.match(footer, /px-5 py-12 text-umber sm:px-8 lg:py-\[4\.25rem\]/, '48px mobile / 68px desktop')
+  const nav2 = readFileSync(new URL('../src/components/Navbar.jsx', import.meta.url), 'utf8')
+  assert.match(nav2, /handleLogoClick/)
+  assert.match(nav2, /pathname === "\/"/)
 })
 
 test('hero style: arch or full-bleed, anything else falls back to arch, and it is saved with the rest', () => {

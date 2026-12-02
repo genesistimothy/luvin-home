@@ -10,7 +10,7 @@ export default function ServicesPage() {
   const services = mergeServiceContent(data);
 
   return (
-    <section className="section-shell bg-cream pt-32 lg:pt-40">
+    <section className="page-shell bg-cream">
       <div className="site-container">
         <Breadcrumb items={[{ label: "Home", to: "/" }, { label: "Services" }]} />
         <div className="mt-6 max-w-2xl">

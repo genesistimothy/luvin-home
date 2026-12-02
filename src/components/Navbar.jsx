@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import { ChevronDown, Heart, Menu, MessageCircle, Scale, X } from "lucide-react";
 import { serviceLinks } from "../data/services";
 import { slugify } from "../lib/slug";
@@ -82,6 +82,7 @@ function NavIconLink({ to, label, count, children }) {
 
 export default function Navbar({ siteSettings, collections, whatsAppLink }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const { pathname } = useLocation();
   const { wishlist, compareIds } = useSavedProducts();
 
   useEffect(() => {
@@ -93,6 +94,16 @@ export default function Navbar({ siteSettings, collections, whatsAppLink }) {
   }, []);
 
   const closeMenu = () => setIsMenuOpen(false);
+
+  // The logo on the homepage scrolls smoothly back to the top (a link to the page you are on does nothing).
+  const handleLogoClick = (event) => {
+    closeMenu();
+    if (pathname === "/") {
+      event.preventDefault();
+      const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: 0, left: 0, behavior: reduced ? "auto" : "smooth" });
+    }
+  };
 
   const productItems = [
     { to: "/products", label: "All Products" },
@@ -122,8 +133,10 @@ export default function Navbar({ siteSettings, collections, whatsAppLink }) {
 
   return (
     <header className="fixed inset-x-0 top-0 z-50 border-b border-oat bg-cream/[0.96] pt-[env(safe-area-inset-top)] backdrop-blur-md">
-      <nav className="safe-x site-container flex flex-wrap items-center justify-between gap-y-2 px-4 py-3.5 sm:px-8">
-        <Link to="/" className="flex min-w-0 items-center gap-3" aria-label="Luvin Home — home" onClick={closeMenu}>
+      {/* Same outer padding as every page section, so the logo and the WhatsApp button line up with page content. */}
+      <nav className="safe-x px-5 py-3.5 sm:px-8">
+        <div className="site-container flex flex-wrap items-center justify-between gap-y-2">
+        <Link to="/" className="flex min-w-0 items-center gap-3" aria-label="Luvin Home — home" onClick={handleLogoClick}>
           <img src="/luvin-logo-mark.svg" alt="" className="h-10 w-auto shrink-0" />
           <span className="min-w-0">
             <span className="block whitespace-nowrap font-display text-[1.65rem] font-semibold leading-none text-cocoa">{siteSettings.brandName}</span>
@@ -176,6 +189,7 @@ export default function Navbar({ siteSettings, collections, whatsAppLink }) {
           >
             {isMenuOpen ? <X size={21} /> : <Menu size={21} />}
           </button>
+        </div>
         </div>
       </nav>
       <div

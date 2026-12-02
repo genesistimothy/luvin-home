@@ -49,6 +49,17 @@ export function splitMissionLine(line) {
   return { letter: lead.slice(0, 1), lead, description: rest.join(" — ") };
 }
 
+export const HERO_OVERLAY_MIN = 20;
+export const HERO_OVERLAY_MAX = 60;
+export const HERO_OVERLAY_DEFAULT = 40;
+
+/** The full-bleed hero's veil strength in percent: a whole number from 20 to 60, 40 when missing or invalid. */
+export function heroOverlayValue(value) {
+  const number = Number(value);
+  if (value === null || value === undefined || value === "" || !Number.isFinite(number)) return HERO_OVERLAY_DEFAULT;
+  return Math.min(HERO_OVERLAY_MAX, Math.max(HERO_OVERLAY_MIN, Math.round(number)));
+}
+
 /**
  * Splits a headline around an emphasised phrase ("Bring Out the Best in" + "Every Space." + ""), matched
  * case-insensitively. No match means no emphasis.

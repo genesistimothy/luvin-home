@@ -3,7 +3,7 @@ import { ArrowRight } from "lucide-react";
 
 export default function NotFoundPage() {
   return (
-    <section className="section-shell flex min-h-[70vh] items-center bg-cream pt-32 lg:pt-40">
+    <section className="page-shell flex min-h-[70vh] items-center bg-cream">
       <div className="mx-auto max-w-xl text-center">
         <p className="section-kicker">404</p>
         <h1 className="mt-4 section-title">

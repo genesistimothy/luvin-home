@@ -17,7 +17,7 @@ export default function ProjectsPage() {
   const filtered = roomType ? projects.filter((project) => project.roomType === roomType) : projects;
 
   return (
-    <section className="section-shell bg-cream pt-32 lg:pt-40">
+    <section className="page-shell bg-cream">
       <div className="site-container">
         <Breadcrumb items={[{ label: "Home", to: "/" }, { label: "Projects" }]} />
         <div className="mt-6 max-w-2xl">

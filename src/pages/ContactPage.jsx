@@ -24,7 +24,7 @@ export default function ContactPage() {
   const linkClass = "text-cocoa underline decoration-clay underline-offset-4 transition-colors hover:text-clay-strong";
 
   return (
-    <section className="section-shell bg-cream !pb-16 !pt-28 lg:!pb-20 lg:!pt-32">
+    <section className="page-shell bg-cream">
       <div className="site-container">
         <div className="grid items-start gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
           <div>

@@ -29,7 +29,7 @@ export default function ProjectDetailPage() {
 
   if (!project) {
     return (
-      <section className="section-shell flex min-h-[60vh] items-center bg-cream pt-32 lg:pt-40">
+      <section className="page-shell flex min-h-[60vh] items-center bg-cream">
         <div className="mx-auto max-w-xl text-center">
           <p className="section-kicker">404</p>
           <h1 className="mt-4 font-display text-3xl text-cocoa sm:text-4xl">Project not found.</h1>
@@ -47,7 +47,7 @@ export default function ProjectDetailPage() {
   const hasBeforeAfter = project.beforeImage?.image?.asset && project.afterImage?.image?.asset;
 
   return (
-    <section className="section-shell bg-cream pt-32 lg:pt-40">
+    <section className="page-shell bg-cream">
       <div className="site-container">
         <Breadcrumb
           items={[

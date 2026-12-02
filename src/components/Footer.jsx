@@ -15,7 +15,7 @@ export default function Footer({ siteSettings, whatsAppLink }) {
   ];
 
   return (
-    <footer className="safe-x border-t border-oat bg-linen px-5 pb-28 pt-16 text-umber sm:px-8 lg:pb-16 lg:pt-20">
+    <footer className="safe-x border-t border-oat bg-linen px-5 py-12 text-umber sm:px-8 lg:py-[4.25rem]">
       <div className="site-container">
         <div className="grid gap-12 md:grid-cols-[1.4fr_1fr_1.2fr]">
           <div>

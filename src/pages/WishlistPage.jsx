@@ -12,7 +12,7 @@ export default function WishlistPage() {
   const savedProducts = products.filter((product) => wishlist.includes(productSlug(product)));
 
   return (
-    <section className="section-shell bg-cream pt-32 lg:pt-40">
+    <section className="page-shell bg-cream">
       <div className="site-container">
         <Breadcrumb items={[{ label: "Home", to: "/" }, { label: "Wishlist" }]} />
         <div className="mt-6">

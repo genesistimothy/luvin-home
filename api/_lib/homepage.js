@@ -6,6 +6,16 @@
 export const SEGMENT_KEYS = ['home', 'apartment', 'villa', 'office']
 export const MAX_MISSION_LINES = 8
 export const HERO_STYLES = ['arch', 'fullbleed']
+export const OVERLAY_MIN = 20
+export const OVERLAY_MAX = 60
+export const OVERLAY_DEFAULT = 40
+
+/** The full-bleed veil in percent: a whole number from 20 to 60; 40 when missing or not a number. */
+export function overlayPercent(value) {
+  const number = Number(value)
+  if (value === null || value === undefined || value === '' || !Number.isFinite(number)) return OVERLAY_DEFAULT
+  return Math.min(OVERLAY_MAX, Math.max(OVERLAY_MIN, Math.round(number)))
+}
 const IMAGE_URL_MAX = 500
 
 const text = (value, max) => (typeof value === 'string' ? value.replace(/\r\n/g, '\n').trim().slice(0, max) : '')
@@ -30,6 +40,7 @@ export function validateHomepageInput(input) {
   fields.heroDescription = text(input.heroDescription, 400)
   // "arch" (text + an arch photo frame) or "fullbleed" (a large photo behind the text). Anything else is arch.
   fields.heroStyle = HERO_STYLES.includes(input.heroStyle) ? input.heroStyle : 'arch'
+  fields.heroOverlay = overlayPercent(input.heroOverlay)
 
   const vision = text(input.vision, 500)
   if (!vision) errors.push('The vision is required.')
@@ -88,6 +99,7 @@ export function homepageEditorView(data = {}) {
     heroDescription: data.heroDescription ?? null,
     heroImage: data.heroImage ?? null,
     heroStyle: HERO_STYLES.includes(data.heroStyle) ? data.heroStyle : null,
+    heroOverlay: data.heroOverlay === undefined || data.heroOverlay === null ? null : overlayPercent(data.heroOverlay),
     vision: data.vision ?? null,
     mission: Array.isArray(data.mission) ? data.mission : null,
     segments: Array.isArray(data.segments) ? data.segments : null,
