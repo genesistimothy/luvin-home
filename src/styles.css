@@ -3,9 +3,11 @@
 @tailwind utilities;
 
 :root {
-  color: #3e2c23;
-  background: #fff9f0;
+  color: #2B1F18;
+  background: #F7F1E8;
   --ease-premium: cubic-bezier(0.22, 1, 0.36, 1);
+  /* The fixed header's height: the hero is 100svh and starts below it. */
+  --header-h: 4.5rem;
   font-synthesis: none;
   text-rendering: geometricPrecision;
   -webkit-font-smoothing: antialiased;
@@ -47,8 +49,9 @@ body {
   margin: 0;
   min-width: 320px;
   overflow-x: hidden;
-  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
-  line-height: 1.6;
+  font-family: Jost, ui-sans-serif, system-ui, sans-serif;
+  font-weight: 300;
+  line-height: 1.65;
 }
 
 /* Edge-to-edge sections (hero, footer, fixed header) need the horizontal
@@ -73,8 +76,8 @@ img {
 }
 
 ::selection {
-  color: #fff9f0;
-  background: #6f4e37;
+  color: #F7F1E8;
+  background: #7A5B34;
 }
 
 section[id] {
@@ -82,19 +85,69 @@ section[id] {
 }
 
 :focus-visible {
-  outline: 3px solid #b86f4d;
+  outline: 2px solid rgba(176, 141, 95, 0.9);
   outline-offset: 3px;
 }
 
 @layer components {
+  /* One editorial rhythm for the whole site:
+     - every section has the same padding: 80px (mobile) / 96px (tablet) / 128px (desktop), top and bottom
+     - eyebrow -> title is always 20px (.head-gap), title -> content 48px / 64px (.content-gap)
+     - content sits in a centred 1200px container; only backgrounds and the hero photo run full width
+     - the hero is one full screen, the vision a calm 80svh moment; the other sections follow their content */
   .section-shell {
-    @apply px-5 py-24 sm:px-8 sm:py-28 lg:py-32;
+    @apply px-5 py-20 sm:px-8 sm:py-24 lg:py-32;
     padding-left: max(1.25rem, env(safe-area-inset-left));
     padding-right: max(1.25rem, env(safe-area-inset-right));
   }
 
+  /* Inner pages (products, services, contact, ...): the same 1200px container as the header, a tight
+     page header (32px mobile / 56px desktop below the fixed header) and modest bottom space. The 128px
+     rhythm above is for the homepage sections only. */
+  .page-shell {
+    @apply px-5 pb-16 sm:px-8 lg:pb-24;
+    padding-top: calc(var(--header-h) + 2rem);
+    padding-left: max(1.25rem, env(safe-area-inset-left));
+    padding-right: max(1.25rem, env(safe-area-inset-right));
+  }
+
+  @media (min-width: 640px) {
+    .page-shell {
+      padding-left: max(2rem, env(safe-area-inset-left));
+      padding-right: max(2rem, env(safe-area-inset-right));
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .page-shell {
+      padding-top: calc(var(--header-h) + 3.5rem);
+    }
+  }
+
+  .head-gap {
+    margin-top: 1.25rem;
+  }
+
+  .content-gap {
+    margin-top: 3rem;
+  }
+
+  @media (min-width: 1024px) {
+    .content-gap {
+      margin-top: 4rem;
+    }
+  }
+
+  .site-container {
+    @apply mx-auto w-full max-w-[1200px];
+  }
+
+  .section-title {
+    @apply text-balance font-display text-[clamp(2.125rem,3.6vw,3.125rem)] font-medium leading-[1.08] tracking-[-0.005em] text-cocoa;
+  }
+
   .section-kicker {
-    @apply text-xs font-bold uppercase tracking-[0.28em] text-clay-strong sm:text-sm;
+    @apply text-[0.72rem] font-normal uppercase tracking-[0.26em] text-clay-strong sm:text-[0.78rem];
   }
 
   .premium-button {
@@ -115,15 +168,39 @@ section[id] {
   }
 
   .premium-card {
-    @apply rounded-[1.5rem] border border-oat/[0.55] bg-linen/[0.65] shadow-[0_20px_60px_rgba(62,44,35,0.06)];
+    @apply rounded-[1.5rem] border border-oat/[0.55] bg-linen/[0.65] shadow-[0_20px_60px_rgba(43,31,24,0.06)];
   }
 
+  /* Luvin design language: pill buttons, uppercase letter-spaced labels, gold hairlines, arch frames. */
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-cocoa px-8 py-3.5 text-[0.75rem] font-medium uppercase tracking-[0.16em] text-cream transition-colors duration-200 hover:bg-gold-deep;
+  }
+
+  .btn-outline {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-cocoa/40 px-6 py-3 text-[0.75rem] font-medium uppercase tracking-[0.16em] text-cocoa transition-colors duration-200 hover:border-gold-deep hover:text-gold-deep;
+  }
+
+  /* Secondary action: a text link with a 1px gold underline. */
+  .link-gold {
+    @apply inline-flex items-center gap-2 border-b border-clay pb-1 text-[0.75rem] font-medium uppercase tracking-[0.16em] text-cocoa transition-colors duration-200 hover:text-gold-deep;
+  }
+
+  .eyebrow {
+    @apply text-[0.72rem] font-normal uppercase tracking-[0.26em] text-clay-strong sm:text-[0.78rem];
+  }
+
+  /* The logo's oval, as a photo frame: a full arch on top, softly rounded below. */
+  .arch {
+    border-radius: 999px 999px 20px 20px;
+  }
+
+  /* Slow, subtle reveal on scroll: fade plus a 16px rise over 700ms, staggered by --i (90ms per step). */
   .fade-up {
     opacity: 0;
-    transform: translateY(1rem);
+    transform: translateY(16px);
     transition:
-      opacity 500ms var(--ease-premium),
-      transform 500ms var(--ease-premium);
+      opacity 700ms ease-out calc(var(--i, 0) * 90ms),
+      transform 700ms ease-out calc(var(--i, 0) * 90ms);
   }
 
   .fade-up.is-visible {
@@ -140,7 +217,7 @@ section[id] {
    gates live in one place. */
 .media-zoom,
 .media-zoom-sm {
-  transition: transform 300ms var(--ease-premium);
+  transition: transform 700ms ease-out;
 }
 
 .placeholder-lift {
@@ -154,7 +231,7 @@ section[id] {
 
 @media (hover: hover) and (pointer: fine) {
   .group:hover .media-zoom {
-    transform: scale(1.04);
+    transform: scale(1.03);
   }
 
   .group:hover .media-zoom-sm {
@@ -202,10 +279,35 @@ section[id] {
   transform: scale(0.97);
 }
 
+/* Existing buttons follow the same uppercase, letter-spaced style. Unlayered and !important on purpose:
+   they carry Tailwind text-sm / font-bold classes that would otherwise win. */
+a.premium-button,
+button.premium-button {
+  font-size: 0.75rem !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
 @media (max-width: 639px) {
   .premium-button {
     min-height: 3.25rem;
   }
+}
+
+/* Route changes fade in softly. */
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.page-fade {
+  animation: page-in 320ms ease-out both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -222,7 +324,8 @@ section[id] {
     transition-delay: 0ms;
   }
 
-  .hero-media {
+  .hero-media,
+  .page-fade {
     animation: none;
   }
 

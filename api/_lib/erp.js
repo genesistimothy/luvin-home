@@ -17,7 +17,9 @@ export const MAX_PRICE = 10_000_000_000
 
 const MODES = ['full', 'partial']
 const PRODUCT_KEYS = ['erpProdukId', 'websiteProductId', 'name', 'variants']
+// Prices are accepted (and checked when present) but never stored: the website shows no prices.
 const VARIANT_KEYS = ['sku', 'colour', 'price', 'available']
+const REQUIRED_VARIANT_KEYS = ['sku', 'colour', 'available']
 const ERP_ID_RE = /^[A-Za-z0-9._-]{1,64}$/
 const WEBSITE_ID_RE = /^[A-Za-z0-9._-]{1,128}$/
 const SKU_RE = /^[A-Za-z0-9._-]{1,64}$/
@@ -83,7 +85,7 @@ export function validateErpPayload(body) {
       const vat = `${at}.variants[${variantIndex}]`
       if (!isPlainObject(variant)) return fail(`${vat} must be an object.`)
       for (const key of unknownKeys(variant, VARIANT_KEYS)) fail(`${vat}: unknown field "${key}".`)
-      for (const key of VARIANT_KEYS) if (!(key in variant)) fail(`${vat}: "${key}" is required.`)
+      for (const key of REQUIRED_VARIANT_KEYS) if (!(key in variant)) fail(`${vat}: "${key}" is required.`)
 
       if (typeof variant.sku !== 'string' || !SKU_RE.test(variant.sku)) fail(`${vat}.sku must be a string of 1-64 characters (A-Z a-z 0-9 . _ -).`)
       else {
@@ -97,11 +99,12 @@ export function validateErpPayload(body) {
       if (typeof variant.colour !== 'string' || colour.length > 60 || CONTROL_RE.test(colour)) {
         fail(`${vat}.colour must be a string of at most 60 characters (an empty string means no colour label).`)
       }
-      if (!Number.isSafeInteger(variant.price) || variant.price < 0 || variant.price > MAX_PRICE) {
-        fail(`${vat}.price must be an integer from 0 to ${MAX_PRICE} (whole rupiah).`)
+      // Optional and ignored, but a present value must still be sane so a broken sender is noticed.
+      if ('price' in variant && (!Number.isSafeInteger(variant.price) || variant.price < 0 || variant.price > MAX_PRICE)) {
+        fail(`${vat}.price must be an integer from 0 to ${MAX_PRICE} (whole rupiah) when present.`)
       }
       if (typeof variant.available !== 'boolean') fail(`${vat}.available must be true or false.`)
-      variants.push({sku: variant.sku, colour, price: variant.price, available: variant.available})
+      variants.push({sku: variant.sku, colour, available: variant.available})
     })
 
     products.push({erpProdukId: item.erpProdukId, websiteProductId: item.websiteProductId, name, variants})
@@ -121,13 +124,11 @@ export function validateErpPayload(body) {
  * @param {string} syncedAt ISO timestamp
  */
 export function deriveErpFields(product, syncedAt) {
-  const variants = product.variants.map(({sku, colour, price, available}) => ({sku, colour, price, available}))
+  const variants = product.variants.map(({sku, colour, available}) => ({sku, colour, available}))
   const colours = []
   for (const variant of variants) if (variant.colour && !colours.includes(variant.colour)) colours.push(variant.colour)
   return {
     name: product.name,
-    price: Math.min(...variants.map((variant) => variant.price)),
-    currency: 'IDR',
     stockStatus: variants.some((variant) => variant.available) ? 'inStock' : 'soldOut',
     colors: colours,
     erp: {produkId: product.erpProdukId, variants, syncedAt},
@@ -137,16 +138,42 @@ export function deriveErpFields(product, syncedAt) {
 // Variants are compared field by field, never as JSON text: Postgres jsonb stores object keys in its
 // own order (shorter first, then alphabetical), so the same variant reads back as
 // {sku, price, colour, available} although the sync writes {sku, colour, price, available}.
-const variantFields = (variant) => [variant?.sku, variant?.colour, variant?.price, variant?.available]
+const variantFields = (variant) => [variant?.sku, variant?.colour, variant?.available]
+
+// The site shows no prices. Rows written before that still carry them; they count as a difference so
+// the next sync that touches the row removes them.
+const LEGACY_PRICE_KEYS = ['price', 'compareAtPrice', 'currency']
+
+/** True when a product's data still holds a price anywhere (top level or in a colour variant). */
+export const hasLegacyPrices = (data) => (
+  LEGACY_PRICE_KEYS.some((key) => data?.[key] !== undefined)
+  || (Array.isArray(data?.erp?.variants) && data.erp.variants.some((variant) => variant && 'price' in variant))
+)
+
+/** A copy of the product data without any price. */
+export function stripLegacyPrices(data) {
+  const copy = {...data}
+  for (const key of LEGACY_PRICE_KEYS) delete copy[key]
+  if (Array.isArray(copy.erp?.variants)) {
+    copy.erp = {
+      ...copy.erp,
+      variants: copy.erp.variants.map((variant) => {
+        const withoutPrice = {...variant}
+        delete withoutPrice.price
+        return withoutPrice
+      }),
+    }
+  }
+  return copy
+}
 
 const canonical = (data) => JSON.stringify({
   name: data?.name,
-  price: data?.price,
-  currency: data?.currency,
   stockStatus: data?.stockStatus,
   colors: data?.colors,
   produkId: data?.erp?.produkId,
   variants: Array.isArray(data?.erp?.variants) ? data.erp.variants.map(variantFields) : undefined,
+  legacyPrices: hasLegacyPrices(data),
 })
 
 /** True when applying `derived` would not change anything (syncedAt is ignored). */
@@ -156,7 +183,7 @@ export const sameErpState = (data, derived) => canonical(data) === canonical(der
  * Keys written by a sync and locked in the admin for ERP-managed products.
  * `sku` (the website product code) is deliberately not here: it stays editable.
  */
-export const ERP_OWNED_KEYS = ['name', 'price', 'currency', 'stockStatus', 'colors', 'erp']
+export const ERP_OWNED_KEYS = ['name', 'stockStatus', 'colors', 'erp']
 
 /** @param {Record<string, any>} data */
 export const erpOwnedFields = (data) => Object.fromEntries(ERP_OWNED_KEYS.filter((key) => key in data).map((key) => [key, data[key]]))
@@ -177,8 +204,9 @@ export function lockErpFields(input, data) {
  * their ERP-owned fields restored last, so nothing in `product` can win.
  */
 export function mergeAdminEdit(data, product, extra = {}) {
-  const merged = {...data, ...product, ...extra}
-  return isErpManaged(data) ? {...merged, ...erpOwnedFields(data)} : merged
+  // Saving from the admin also drops any price an old row still carries.
+  const merged = stripLegacyPrices({...data, ...product, ...extra})
+  return isErpManaged(data) ? {...merged, ...stripLegacyPrices(erpOwnedFields(data))} : merged
 }
 
 /**

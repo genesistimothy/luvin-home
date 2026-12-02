@@ -1,20 +1,14 @@
 import { Fragment, useMemo } from "react";
 import { useOutletContext, useSearchParams } from "react-router-dom";
-import { Search, SlidersHorizontal, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import Breadcrumb from "../components/Breadcrumb";
 import CatalogProductCard from "../components/CatalogProductCard";
-import { formatProductCount, parsePrice } from "../lib/format";
+import { formatProductCount } from "../lib/format";
 import { pageWindow } from "../lib/pagination";
 import { normalizeSearch } from "../lib/search";
 import { productCategorySlug, productSlug, slugify } from "../lib/slug";
 
 const PAGE_SIZE = 9;
-
-const SORT_OPTIONS = [
-  { value: "terbaru", label: "Newest" },
-  { value: "termurah", label: "Price: Low to High" },
-  { value: "termahal", label: "Price: High to Low" },
-];
 
 export default function ProductsPage() {
   const { products, collections } = /** @type {any} */ (useOutletContext());
@@ -22,9 +16,6 @@ export default function ProductsPage() {
 
   const kategori = searchParams.get("kategori") || "";
   const q = searchParams.get("q") || "";
-  const min = searchParams.get("min") || "";
-  const max = searchParams.get("max") || "";
-  const sort = searchParams.get("sort") || "terbaru";
   const page = Math.max(1, Math.trunc(Number(searchParams.get("page")) || 1));
 
   const updateParam = (key, value) => {
@@ -48,34 +39,11 @@ export default function ProductsPage() {
       );
     }
 
-    const minValue = min ? Number(min) : null;
-    const maxValue = max ? Number(max) : null;
-
-    if (min && Number.isFinite(minValue)) {
-      list = list.filter((product) => {
-        const value = parsePrice(product.price);
-        return value !== null && value >= minValue;
-      });
-    }
-    if (max && Number.isFinite(maxValue)) {
-      list = list.filter((product) => {
-        const value = parsePrice(product.price);
-        return value !== null && value <= maxValue;
-      });
-    }
-
     return [...list].sort((a, b) => {
-      if (sort === "termurah" || sort === "termahal") {
-        const priceA = parsePrice(a.price);
-        const priceB = parsePrice(b.price);
-        if (priceA === null) return 1;
-        if (priceB === null) return -1;
-        return sort === "termurah" ? priceA - priceB : priceB - priceA;
-      }
       if (a._createdAt && b._createdAt) return new Date(b._createdAt).getTime() - new Date(a._createdAt).getTime();
       return (a.displayOrder ?? 100) - (b.displayOrder ?? 100);
     });
-  }, [products, kategori, q, min, max, sort]);
+  }, [products, kategori, q]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
@@ -83,11 +51,11 @@ export default function ProductsPage() {
   const pageNumbers = pageWindow(currentPage, totalPages);
 
   const activeCategory = collections.find((collection) => (collection.slug || slugify(collection.name)) === kategori);
-  const hasActiveFilters = Boolean(kategori || q || min || max);
+  const hasActiveFilters = Boolean(kategori || q);
 
   return (
-    <section className="section-shell bg-cream pt-32 lg:pt-40">
-      <div className="mx-auto max-w-7xl">
+    <section className="page-shell bg-cream">
+      <div className="site-container">
         <Breadcrumb
           items={
             activeCategory
@@ -98,7 +66,7 @@ export default function ProductsPage() {
         <div className="mt-6 flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <div>
             <p className="section-kicker">Catalog</p>
-            <h1 className="mt-4 font-display text-[2.35rem] leading-[1.08] tracking-[-0.025em] text-cocoa sm:text-5xl">
+            <h1 className="mt-4 section-title">
               {activeCategory ? activeCategory.name : "All Products"}
             </h1>
           </div>
@@ -144,31 +112,6 @@ export default function ProductsPage() {
               </div>
             </div>
 
-            <div>
-              <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-clay-strong">Price Range</h2>
-              <div className="mt-3 flex items-center gap-2">
-                <input
-                  type="number"
-                  min="0"
-                  value={min}
-                  onChange={(event) => updateParam("min", event.target.value)}
-                  placeholder="Min"
-                  aria-label="Minimum price"
-                  className="w-full rounded-xl border border-oat/60 bg-white/70 px-3 py-2.5 text-sm text-cocoa focus:border-clay/50 focus:outline-none"
-                />
-                <span className="text-cocoa/70">–</span>
-                <input
-                  type="number"
-                  min="0"
-                  value={max}
-                  onChange={(event) => updateParam("max", event.target.value)}
-                  placeholder="Max"
-                  aria-label="Maximum price"
-                  className="w-full rounded-xl border border-oat/60 bg-white/70 px-3 py-2.5 text-sm text-cocoa focus:border-clay/50 focus:outline-none"
-                />
-              </div>
-            </div>
-
             {hasActiveFilters && (
               <button
                 type="button"
@@ -181,22 +124,8 @@ export default function ProductsPage() {
           </aside>
 
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-oat/50 pb-5">
+            <div className="border-b border-oat/50 pb-5">
               <p className="text-sm text-cocoa/70">{formatProductCount(filtered.length)}</p>
-              <label className="flex items-center gap-2 text-sm text-cocoa/70">
-                <SlidersHorizontal size={15} aria-hidden="true" />
-                <select
-                  value={sort}
-                  onChange={(event) => updateParam("sort", event.target.value)}
-                  className="rounded-full border border-oat/60 bg-white/70 px-3.5 py-2 text-sm text-cocoa focus:border-clay/50 focus:outline-none"
-                >
-                  {SORT_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
             </div>
 
             <h2 className="sr-only">Product catalogue</h2>

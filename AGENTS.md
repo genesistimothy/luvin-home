@@ -53,7 +53,7 @@ npm run build:cloud    # production build using .env.cloud
   `<Outlet context={content}>`. Home, products, contact, compare, and wishlist read it there.
 - Blog, projects, services, and their detail pages use `useSanityQuery(...)` directly.
 - `useCmsContent` falls back to `src/data/fallbackContent.js` when Sanity is unset or fails, and
-  caches to `localStorage` under `luvin:cmsContent:v1`. Keep the fallback complete and in the
+  caches to `localStorage` under `luvin:cmsContent:v3`. Keep the fallback complete and in the
   same shape as CMS data.
 - Sanity images are normalized with `sanityImageUrl` (`src/lib/sanityImage.js`); components should
   use `mainImageUrl` / `coverImage.image.asset.url`, never raw image objects.

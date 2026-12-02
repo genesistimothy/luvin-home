@@ -22,7 +22,6 @@ export const worstCaseProducts = [
     name: "Aleksandra Wiśniewska-Kowalczyk Signature Modular Corner Sectional with Chaise",
     category: "Sofa Bed Collection",
     dimensions: "124 x 186 x 28 cm",
-    price: 1999000,
   },
   {
     ...base,
@@ -30,28 +29,24 @@ export const worstCaseProducts = [
     category: "Wohnzimmermöbelkollektion",
     dimensions:
       "124 x 85 x 70 cm (seating height 43 cm, armrest 62 cm, chaise depth 186 cm)",
-    price: 1234567890,
   },
   {
     ...base,
     name: "王秀英 实木餐桌",
     category: "Dining Collection",
     dimensions: "90 x 90 x 75 cm",
-    price: 0,
   },
   {
     ...base,
     name: "Jo",
     category: "Sofa Collection",
     dimensions: "—",
-    price: "Contact for price",
   },
   {
     ...base,
     name: "🦊 Fox Side Table",
     category: "Custom Order — European Imported Solid Oak Collection",
     dimensions: "45 x 45 x 55 cm",
-    price: 1284,
     status: "soldOut",
   },
   {
@@ -59,7 +54,6 @@ export const worstCaseProducts = [
     name: "",
     category: "Sofa Collection",
     dimensions: "116 x 186 x 28 cm",
-    price: null,
     colors: Array.from({ length: 12 }, (_, i) => `Colour ${i + 1}`),
     status: "comingSoon",
   },
@@ -77,10 +71,9 @@ export const worstCaseCollections = [
 export function makeManyProducts(count = 1000) {
   return Array.from({ length: count }, (_, i) => ({
     ...base,
-    name: `Sierra Woven Sofa — Armchair ${i + 1}`,
+    name: `Arlo Armchair ${i + 1}`,
     category: i % 3 === 0 ? "Sofa Collection" : "Sofa Bed Collection",
     dimensions: `${100 + (i % 60)} x ${80 + (i % 40)} x ${60 + (i % 30)} cm`,
-    price: 1000000 + i * 137000,
   }));
 }
 

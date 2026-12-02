@@ -19,7 +19,7 @@ export default function ServiceDetailPage() {
 
   if (!service) {
     return (
-      <section className="section-shell flex min-h-[60vh] items-center bg-cream pt-32 lg:pt-40">
+      <section className="page-shell flex min-h-[60vh] items-center bg-cream">
         <div className="mx-auto max-w-xl text-center">
           <p className="section-kicker">404</p>
           <h1 className="mt-4 font-display text-3xl text-cocoa sm:text-4xl">Service not found.</h1>
@@ -35,13 +35,13 @@ export default function ServiceDetailPage() {
   }
 
   return (
-    <section className="section-shell bg-cream pt-32 lg:pt-40">
-      <div className="mx-auto max-w-6xl">
+    <section className="page-shell bg-cream">
+      <div className="site-container">
         <Breadcrumb items={[{ label: "Home", to: "/" }, { label: "Services", to: "/services" }, { label: service.name }]} />
 
         <div className="mt-6 max-w-2xl">
           <p className="section-kicker">Services</p>
-          <h1 className="mt-4 font-display text-[2.35rem] leading-[1.08] tracking-[-0.025em] text-cocoa sm:text-5xl">
+          <h1 className="mt-4 section-title">
             {service.name}
           </h1>
           <p className="mt-6 leading-8 text-cocoa/[0.68]">{service.summary}</p>

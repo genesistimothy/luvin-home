@@ -1,14 +1,14 @@
 import { Link, useOutletContext } from "react-router-dom";
-import { Scale, X } from "lucide-react";
+import { MessageCircle, Scale, X } from "lucide-react";
 import Breadcrumb from "../components/Breadcrumb";
 import ProductVisualPlaceholder from "../components/ProductVisualPlaceholder";
+import { createWhatsAppLink } from "../config/contact";
 import { useSavedProducts } from "../context/SavedProductsContext";
-import { formatPrice } from "../lib/format";
+import { askMessage } from "../lib/ask";
 import { productSlug } from "../lib/slug";
 
 const ROWS = [
   { label: "Category", value: (product) => product.category || "—" },
-  { label: "Price", value: (product) => formatPrice(product.price, product.currency) },
   { label: "Dimensions", value: (product) => product.dimensions || "—" },
   { label: "Weight", value: (product) => product.weight || "—" },
   { label: "Material", value: (product) => (product.materials?.length ? product.materials.join(", ") : "—") },
@@ -18,7 +18,7 @@ const ROWS = [
 ];
 
 export default function ComparePage() {
-  const { products } = /** @type {any} */ (useOutletContext());
+  const { products, siteSettings } = /** @type {any} */ (useOutletContext());
   const { compareIds, removeFromCompare, clearCompare } = useSavedProducts();
 
   const compared = compareIds
@@ -26,13 +26,13 @@ export default function ComparePage() {
     .filter(Boolean);
 
   return (
-    <section className="section-shell bg-cream pt-32 lg:pt-40">
-      <div className="mx-auto max-w-6xl">
+    <section className="page-shell bg-cream">
+      <div className="site-container">
         <Breadcrumb items={[{ label: "Home", to: "/" }, { label: "Compare" }]} />
         <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="section-kicker">Compare</p>
-            <h1 className="mt-4 font-display text-[2.35rem] leading-[1.08] tracking-[-0.025em] text-cocoa sm:text-5xl">
+            <h1 className="mt-4 section-title">
               Compare Products
             </h1>
           </div>
@@ -79,6 +79,14 @@ export default function ComparePage() {
                         >
                           {product.name}
                         </Link>
+                        <a
+                          href={createWhatsAppLink(askMessage({ name: product.name, whatsAppMessage: "" }), siteSettings?.whatsAppNumber)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-cocoa/25 px-3.5 py-2 text-xs font-semibold normal-case tracking-normal text-cocoa transition hover:border-clay/40 hover:text-clay-strong"
+                        >
+                          <MessageCircle size={14} aria-hidden="true" /> Ask on WhatsApp
+                        </a>
                       </div>
                     </th>
                   ))}
