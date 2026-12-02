@@ -5,6 +5,7 @@ import {DashboardPage} from './DashboardPage'
 import {ProductsPage} from './ProductsPage'
 import {ProductFormPage} from './ProductFormPage'
 import {InquiriesPage, InquiryDetailPage} from './InquiriesPage'
+import {ContentPage} from './ContentPage'
 import './admin.css'
 
 export function navigateAdmin(path) {
@@ -81,7 +82,7 @@ function Shell({user, path, onLogout}) {
     if (path === '/admin/inquiries') return <InquiriesPage/>
     if (path.startsWith('/admin/inquiries/')) return <InquiryDetailPage id={decodeURIComponent(path.split('/').pop())}/>
     if (path === '/admin/categories') return <PlaceholderPage title="Categories"/>
-    if (path === '/admin/content') return <PlaceholderPage title="Content"/>
+    if (path === '/admin/content') return <ContentPage/>
     if (path === '/admin/settings') return <PlaceholderPage title="Settings"/>
     return <DashboardPage/>
   }, [path])

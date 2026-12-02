@@ -1,6 +1,6 @@
 # ERP → website product sync: contract
 
-One-way: the Luvin ERP pushes product identity, colours, prices and availability to the website. The website never calls the ERP.
+One-way: the Luvin ERP pushes product identity, colours and availability (the website shows no prices) to the website. The website never calls the ERP.
 
 ## Endpoint
 
@@ -23,7 +23,7 @@ Content-Type: application/json
 | name | **product code** (`sku`, for example `LUV-001`) |
 | colours (one variant per ERP SKU) | photos (main image, gallery) |
 | per-colour ERP SKUs (stored only in `data.erp.variants`) | descriptions, product story, dimensions, weight, materials, benefits |
-| prices | category / collection |
+| | category / collection |
 | availability (per colour, true/false) | slug (URLs never change) |
 | | featured flag, sort order, publish/draft/archive status, lead time, WhatsApp text |
 
@@ -62,7 +62,7 @@ Validation is strict. **Unknown fields are rejected at every level**, and every 
 | `products[].variants` | array | 1 to 20 items. |
 | `variants[].sku` | string | The ERP's SKU for this colour. 1–64 characters from `A-Z a-z 0-9 . _ -`. Unique across the whole request (case-insensitive). |
 | `variants[].colour` | string | 0–60 characters after trimming, no control characters. The key is required, but the value may be an empty string: the website then shows no colour label for that variant (see "What visitors see"). |
-| `variants[].price` | integer | Whole rupiah, 0 to 10,000,000,000. `0` shows as "Price on request". |
+| `variants[].price` | integer, optional | Accepted for compatibility (whole rupiah, 0 to 10,000,000,000 when present) but **never stored and never shown**: the website shows no prices. The ERP may keep sending it or stop. |
 | `variants[].available` | boolean | `true` or `false` only. |
 
 ### No stock quantities, ever
@@ -76,9 +76,9 @@ For every product in `products`, in order, exactly one of these outcomes applies
 1. **Find the website row.**
    - If `websiteProductId` is set: use that row. It must exist and be a product.
    - Otherwise: use the row that already carries this `erpProdukId`, if there is one.
-2. **Row found, something differs → `updated`.** Only the ERP-owned fields are written (name, colours, prices, availability and the derived fields below). Nothing else is touched.
+2. **Row found, something differs → `updated`.** Only the ERP-owned fields are written (name, colours, availability and the derived fields below; any price an old row still carries is removed). Nothing else is touched.
 3. **Row found, already identical → `unchanged`.** Nothing is written.
-4. **No row found → `created`.** One hidden draft is created with the ERP data only (name, price, variants). The row id is `product-erp-<erpProdukId>`, the slug comes from the name, the product code is empty. The owner adds the product code, photos, description and category in `/admin` and publishes there. Repeating the call never creates a second draft (a concurrent creation counts as `unchanged`).
+4. **No row found → `created`.** One hidden draft is created with the ERP data only (name, variants). The row id is `product-erp-<erpProdukId>`, the slug comes from the name, the product code is empty. The owner adds the product code, photos, description and category in `/admin` and publishes there. Repeating the call never creates a second draft (a concurrent creation counts as `unchanged`).
 5. **Cannot be applied → `failed`.** Nothing is written for that product. This happens when:
    - `websiteProductId` points at a row that does not exist or is not a product;
    - that row is already linked to a *different* `erpProdukId`;
@@ -87,7 +87,7 @@ For every product in `products`, in order, exactly one of these outcomes applies
 
 A `failed` product does not stop the others: the rest of the batch is still applied. Fix the mapping on the ERP side (or ask the website owner) and resend.
 
-**Derived fields** (so existing pages keep working): `price` = lowest variant price, `stockStatus` = `inStock` if any colour is available otherwise `soldOut`, `colors` = the variant colour names (empty colours are left out, duplicates are listed once). The full ERP data is stored under `data.erp` as `{produkId, variants, syncedAt}`; `syncedAt` is the time of the last change that was applied.
+**Derived fields** (so existing pages keep working): `stockStatus` = `inStock` if any colour is available otherwise `soldOut`, `colors` = the variant colour names (empty colours are left out, duplicates are listed once). The full ERP data is stored under `data.erp` as `{produkId, variants, syncedAt}`; `syncedAt` is the time of the last change that was applied.
 
 ## Response
 
@@ -136,18 +136,18 @@ Same counts, plus the failing ids. The products that did not fail **were applied
 
 ## What visitors see
 
-- **Colour options:** the product page lists every colour with its price. A colour that is not available stays visible with a **Habis** label.
+- **Colour options:** the product page shows the colours as chips; choosing one pre-fills the **Ask on WhatsApp** message. A colour that is not available stays visible with an **Out of stock** label.
   - A product with a **single variant** still shows its colour.
-  - A variant whose colour is **empty** shows no colour label: just its price (and **Habis** if it is not available).
-  - If **none** of a product's variants has a colour, the colour list is not shown at all; the headline price and the product-level **Habis** still apply.
-- **Cards and listings:** the lowest variant price, prefixed with **mulai dari** when the colours have different prices. A product whose colours are all unavailable shows **Habis**.
+  - A variant whose colour is **empty** shows no chip (and **Out of stock** still applies to the product if all colours are unavailable).
+  - If **none** of a product's variants has a colour, the colour chips are not shown at all; the product-level **Out of stock** still applies.
+- **Cards and listings:** no price. A card has **Ask on WhatsApp** (product name only) and **Detail**. A product whose colours are all unavailable shows **Out of stock**.
 - **Never shown:** stock numbers. The website's product code still appears in the specifications, as before.
 - A draft stays invisible until the owner publishes it. Publishing needs a product code, a photo, a category and a material or benefit in `/admin`.
-- In `/admin`, for synced products the name, colours, prices and stock status are read-only ("Diatur dari ERP") and admin saves cannot overwrite them. The product code, photos, description, category and slug stay editable.
+- In `/admin`, for synced products the name, colours and stock status are read-only ("Diatur dari ERP") and admin saves cannot overwrite them. The product code, photos, description, category and slug stay editable.
 
 ## Initial mapping (approved by the owner, 19 Nov 2026)
 
-Send `websiteProductId` for these six; the website keeps its product codes (`LUV-001` ... `LUV-006`), its slugs and its photos, descriptions and materials. Names change to the ERP names. All six ERP prices are higher than the current website prices, so every website price goes up on the first sync.
+Send `websiteProductId` for these six; the website keeps its product codes (`LUV-001` ... `LUV-006`), its slugs and its photos, descriptions and materials. Names change to the ERP names. Prices are not used: the website shows none.
 
 | Product code | `websiteProductId` | ERP product | ERP SKUs (colour) |
 |---|---|---|---|

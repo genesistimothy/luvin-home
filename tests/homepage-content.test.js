@@ -1,0 +1,206 @@
+import assert from 'node:assert/strict'
+import {readdirSync, readFileSync, statSync} from 'node:fs'
+import {join} from 'node:path'
+import test from 'node:test'
+import {fileURLToPath} from 'node:url'
+import dashboard from '../api/admin/dashboard.js'
+import {homepageEditorView, validateHomepageInput} from '../api/_lib/homepage.js'
+import {SESSION_COOKIE, signValue} from '../api/_lib/session.js'
+import {askMessage} from '../src/lib/ask.js'
+import {products} from '../src/data/products.js'
+import {findSegment, segmentContactMessage, segments, splitInitial} from '../src/data/homeCopy.js'
+
+Object.assign(process.env, {
+  ADMIN_SESSION_SECRET: 'test-secret-that-is-longer-than-thirty-two-characters',
+  ADMIN_ALLOWED_EMAILS: 'owner@example.com',
+  SUPABASE_URL: 'https://example.supabase.co',
+  SUPABASE_SERVICE_ROLE_KEY: 'service-key',
+})
+
+const valid = () => ({
+  heroEyebrow: 'Elegant living, made comfy',
+  heroTitle: 'Bring Out the Best in Every Space.',
+  heroDescription: 'A subheadline.',
+  vision: 'A vision.',
+  mission: ['Line one', 'Line two'],
+  segments: segments.map((segment) => ({...segment})),
+})
+
+// ---- validation ----------------------------------------------------------
+
+test('valid homepage input is accepted and trimmed', () => {
+  const result = validateHomepageInput({...valid(), heroTitle: '  Bring Out the Best in Every Space.  ', mission: [' Line one ', '', 'Line two']})
+  assert.ok('fields' in result)
+  assert.equal(result.fields.heroTitle, 'Bring Out the Best in Every Space.')
+  assert.deepEqual(result.fields.mission, ['Line one', 'Line two'])
+  assert.deepEqual(result.fields.segments.map((segment) => segment.key), ['home', 'apartment', 'villa', 'office'])
+  assert.equal('heroImage' in result.fields, false, 'no heroImage key means keep the current image')
+})
+
+test('required fields, mission size and the four segments are enforced', () => {
+  const bad = (change) => assert.ok('errors' in validateHomepageInput({...valid(), ...change}), JSON.stringify(change).slice(0, 80))
+  bad({heroTitle: '  '})
+  bad({vision: ''})
+  bad({mission: []})
+  bad({mission: ['', '  ']})
+  bad({mission: Array.from({length: 9}, (_, i) => `Line ${i}`)})
+  bad({segments: segments.slice(0, 3)})
+  bad({segments: [...segments, {...segments[0]}]})
+  bad({segments: [...segments.slice(0, 3), {key: 'castle', title: 'Castle', tagline: 'Nope'}]})
+  bad({segments: segments.map((segment, i) => (i === 0 ? {...segment, tagline: ''} : segment))})
+})
+
+test('segments are kept in the fixed order whatever order the form sends', () => {
+  const result = validateHomepageInput({...valid(), segments: [...segments].reverse()})
+  assert.deepEqual(result.fields.segments.map((segment) => segment.key), ['home', 'apartment', 'villa', 'office'])
+})
+
+test('lengths are capped', () => {
+  const result = validateHomepageInput({...valid(), heroTitle: 'x'.repeat(500), vision: 'y'.repeat(900), mission: ['z'.repeat(400)]})
+  assert.equal(result.fields.heroTitle.length, 160)
+  assert.equal(result.fields.vision.length, 500)
+  assert.equal(result.fields.mission[0].length, 200)
+})
+
+test('hero image: https only, null clears, variants are filtered', () => {
+  assert.ok('errors' in validateHomepageInput({...valid(), heroImage: {url: 'http://example.com/a.webp'}}))
+  assert.ok('errors' in validateHomepageInput({...valid(), heroImage: {url: 'javascript:alert(1)'}}))
+  assert.ok('errors' in validateHomepageInput({...valid(), heroImage: {}}))
+  assert.equal(validateHomepageInput({...valid(), heroImage: null}).fields.heroImage, null)
+  const ok = validateHomepageInput({
+    ...valid(),
+    heroImage: {url: 'https://x.supabase.co/a.webp', altText: '', variants: [{url: 'https://x.supabase.co/a-480.webp', width: 480}, {url: 'http://bad', width: 800}, {url: 'https://x.supabase.co/b.webp', width: 'wide'}], extra: 'dropped'},
+  })
+  assert.deepEqual(ok.fields.heroImage, {url: 'https://x.supabase.co/a.webp', altText: 'Luvin Home living room', variants: [{url: 'https://x.supabase.co/a-480.webp', width: 480}]})
+})
+
+test('the editor view only exposes the editable fields', () => {
+  const view = homepageEditorView({heroTitle: 'T', faqTitle: 'not editable', intelligenceTitle: 'nope'})
+  assert.deepEqual(Object.keys(view).sort(), ['heroDescription', 'heroEyebrow', 'heroImage', 'heroTitle', 'mission', 'segments', 'vision'])
+  assert.equal(view.heroTitle, 'T')
+  assert.equal(view.vision, null)
+})
+
+// ---- the endpoint ---------------------------------------------------------
+
+function adminRequest({method = 'GET', url = '/api/admin/content', body, headers = {}} = {}) {
+  const token = signValue({email: 'owner@example.com', name: 'Owner', exp: Date.now() + 60_000})
+  return {method, url, body, headers: {host: 'luvinhome.id', 'x-forwarded-proto': 'https', origin: 'https://luvinhome.id', cookie: `${SESSION_COOKIE}=${token}`, ...headers}}
+}
+const response = () => ({statusCode: 200, headers: {}, setHeader() {}, end(value) { this.body = value ? JSON.parse(value) : undefined }})
+async function withFetch(handler, fn) {
+  const original = globalThis.fetch
+  const calls = []
+  globalThis.fetch = async (url, options = {}) => { calls.push({url: String(url), options}); return handler(String(url), options) }
+  try { await fn(calls) } finally { globalThis.fetch = original }
+}
+const ok = (body) => ({ok: true, status: 200, json: async () => body})
+const row = {id: 'homepage', type: 'homepage', status: 'published', updated_at: '2026-11-18T00:00:00Z', data: {faqTitle: 'A few things to know.', heroTitle: 'Old', heroImage: {url: 'https://x.supabase.co/old.webp', altText: 'old'}}}
+
+test('GET returns the editable homepage fields', async () => {
+  await withFetch(() => ok([row]), async () => {
+    const res = response()
+    await dashboard(adminRequest({url: '/api/admin/content'}), res)
+    assert.equal(res.statusCode, 200)
+    assert.equal(res.body.homepage.heroTitle, 'Old')
+    assert.equal('faqTitle' in res.body.homepage, false)
+  })
+})
+
+test('PATCH writes the edited fields and keeps every other field of the row', async () => {
+  await withFetch((url, options) => (options.method === 'PATCH' ? ok([]) : ok([row])), async (calls) => {
+    const res = response()
+    await dashboard(adminRequest({method: 'PATCH', url: '/api/admin/dashboard?resource=homepage', body: {homepage: valid()}}), res)
+    assert.equal(res.statusCode, 200)
+    const write = calls.find((call) => call.options.method === 'PATCH')
+    assert.ok(write.url.endsWith('/rest/v1/content?id=eq.homepage'))
+    const sent = JSON.parse(write.options.body)
+    assert.equal(sent.data.faqTitle, 'A few things to know.', 'untouched fields survive')
+    assert.equal(sent.data.heroTitle, 'Bring Out the Best in Every Space.')
+    assert.deepEqual(sent.data.heroImage, row.data.heroImage, 'no heroImage in the request keeps the current one')
+    assert.deepEqual(Object.keys(sent).sort(), ['data', 'updated_at'], 'only data is written')
+  })
+})
+
+test('PATCH with invalid content is a 400 and writes nothing', async () => {
+  await withFetch(() => ok([row]), async (calls) => {
+    const res = response()
+    await dashboard(adminRequest({method: 'PATCH', url: '/api/admin/content', body: {homepage: {...valid(), heroTitle: ''}}}), res)
+    assert.equal(res.statusCode, 400)
+    assert.equal(calls.filter((call) => call.options.method === 'PATCH').length, 0)
+  })
+})
+
+test('the content endpoint needs a session, a same-origin PATCH, and refuses other methods', async () => {
+  const anon = response()
+  await dashboard({method: 'GET', url: '/api/admin/content', headers: {host: 'luvinhome.id'}}, anon)
+  assert.equal(anon.statusCode, 401)
+
+  const foreign = response()
+  await dashboard(adminRequest({method: 'PATCH', url: '/api/admin/content', body: {homepage: valid()}, headers: {origin: 'https://evil.example'}}), foreign)
+  assert.equal(foreign.statusCode, 403)
+
+  await withFetch(() => ok([row]), async () => {
+    const res = response()
+    await dashboard(adminRequest({method: 'DELETE', url: '/api/admin/content'}), res)
+    assert.equal(res.statusCode, 405)
+  })
+})
+
+test('a row that is not the homepage is never written', async () => {
+  await withFetch(() => ok([{...row, type: 'product'}]), async (calls) => {
+    const res = response()
+    await dashboard(adminRequest({method: 'PATCH', url: '/api/admin/content', body: {homepage: valid()}}), res)
+    assert.equal(res.statusCode, 404)
+    assert.equal(calls.filter((call) => call.options.method === 'PATCH').length, 0)
+  })
+})
+
+// ---- deployment limits ------------------------------------------------------
+
+test('the Hobby plan limit of 12 functions holds, and the rewrites point at existing functions', () => {
+  const files = []
+  const walk = (dir) => {
+    for (const name of readdirSync(dir)) {
+      const path = join(dir, name)
+      if (statSync(path).isDirectory()) { if (name !== '_lib') walk(path) } else if (name.endsWith('.js')) files.push(path)
+    }
+  }
+  walk(fileURLToPath(new URL('../api', import.meta.url)))
+  assert.ok(files.length <= 12, `${files.length} functions`)
+
+  const config = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'))
+  const rewrite = (source) => config.rewrites.find((entry) => entry.source === source)?.destination
+  assert.equal(rewrite('/api/admin/categories'), '/api/admin/dashboard?resource=categories')
+  assert.equal(rewrite('/api/admin/content'), '/api/admin/dashboard?resource=homepage')
+  assert.equal(rewrite('/api/erp-sync'), '/api/keepalive')
+})
+
+// ---- site copy ---------------------------------------------------------------
+
+test('segments, pre-filled contact message and acrostic initials', () => {
+  assert.deepEqual(segments.map((segment) => segment.key), ['home', 'apartment', 'villa', 'office'])
+  assert.equal(findSegment('VILLA').title, 'Villa')
+  assert.equal(findSegment('castle'), null)
+  assert.equal(findSegment(null), null)
+  assert.equal(segmentContactMessage(findSegment('office')), "Hi Luvin Home, I'm looking for furniture for my office. ")
+  assert.deepEqual(splitInitial('Love every detail'), {initial: 'L', rest: 'ove every detail'})
+  assert.deepEqual(splitInitial(''), {initial: '', rest: ''})
+})
+
+test('the new copy is in the fallback and no fallback product carries a price', () => {
+  // fallbackContent.js uses extensionless imports that only the bundler resolves, so read it as text.
+  const source = readFileSync(new URL('../src/data/fallbackContent.js', import.meta.url), 'utf8')
+  assert.match(source, /heroEyebrow: 'Elegant living, made comfy'/)
+  assert.match(source, /heroTitle: 'Bring Out the Best in Every Space\.'/)
+  assert.match(source, /brandPromise: 'Elegant living, made comfy'/)
+  assert.deepEqual(products.map((product) => product.name), ['Alder Sofa Bed', 'Arlo Armchair', 'Arlo Sofa Leather 3-Seater', 'Elora Dining Set', 'Elora Dining Chair', 'Elora Dining Table'])
+  for (const product of products) assert.equal('price' in product, false, product.name)
+})
+
+test('Ask on WhatsApp: the product name, the product message, and the chosen colour', () => {
+  assert.equal(askMessage({name: 'Arlo Armchair'}), 'Hello Luvin Home, I would like to ask about the Arlo Armchair.')
+  assert.equal(askMessage({name: 'Arlo Armchair'}, 'Sand Beige'), "Hello Luvin Home, I would like to ask about the Arlo Armchair. I'm interested in the Sand Beige colour.")
+  assert.equal(askMessage({name: 'Arlo Armchair', whatsAppMessage: 'Hello Luvin Home, I would like to know more about the Arlo Armchair.'}, ' Sand Beige '), "Hello Luvin Home, I would like to know more about the Arlo Armchair. I'm interested in the Sand Beige colour.")
+  assert.equal(askMessage({whatsAppMessage: '  '}), 'Hello Luvin Home, I would like to ask about the product.')
+})

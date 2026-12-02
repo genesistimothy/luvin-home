@@ -1,6 +1,9 @@
 import {requireAdmin} from '../_lib/auth.js'
-import {json} from '../_lib/http.js'
-import {contentRows} from '../_lib/supabase.js'
+import {homepageEditorView, validateHomepageInput} from '../_lib/homepage.js'
+import {json, readJson} from '../_lib/http.js'
+import {contentRow, contentRows, patchContentRow} from '../_lib/supabase.js'
+
+const HOMEPAGE_ID = 'homepage'
 
 async function categories(res) {
   try {
@@ -14,15 +17,44 @@ async function categories(res) {
   }
 }
 
-// This file serves two routes because the Hobby plan allows 12 functions and the
-// project uses all of them (vercel.json rewrites /api/admin/categories here):
-//   GET /api/admin/dashboard    product counts and recent products
-//   GET /api/admin/categories   published categories (resource=categories)
+/** GET returns the editable homepage fields; PATCH writes them (and only them) back to the row. */
+async function homepage(req, res) {
+  try {
+    const row = await contentRow(HOMEPAGE_ID)
+    if (!row || row.type !== 'homepage') return json(res, 404, {error: 'Homepage content not found.'})
+
+    if (req.method === 'GET') return json(res, 200, {homepage: homepageEditorView(row.data), updatedAt: row.updated_at})
+
+    if (req.method === 'PATCH') {
+      const body = await readJson(req)
+      const result = validateHomepageInput(body.homepage || {})
+      if ('errors' in result) return json(res, 400, {error: result.errors.join(' '), fields: result.errors})
+      await patchContentRow(HOMEPAGE_ID, {data: {...row.data, ...result.fields}})
+      return json(res, 200, {ok: true})
+    }
+
+    return json(res, 405, {error: 'Method not allowed.'})
+  } catch {
+    return json(res, 500, {error: 'Unable to load or save the homepage content.'})
+  }
+}
+
+// This file serves three routes because the Hobby plan allows 12 functions and the
+// project uses all of them (vercel.json rewrites /api/admin/categories and
+// /api/admin/content here):
+//   GET   /api/admin/dashboard    product counts and recent products
+//   GET   /api/admin/categories   published categories (resource=categories)
+//   GET   /api/admin/content      editable homepage content (resource=homepage)
+//   PATCH /api/admin/content      save it
 export default async function handler(req, res) {
   if (!(await requireAdmin(req, res))) return
-  if (req.method !== 'GET') return json(res, 405, {error: 'Method not allowed.'})
   const url = new URL(req.url, 'http://localhost')
-  if (url.searchParams.get('resource') === 'categories' || url.pathname.endsWith('/categories')) return categories(res)
+  const resource = url.searchParams.get('resource')
+
+  if (resource === 'homepage' || url.pathname.endsWith('/content')) return homepage(req, res)
+
+  if (req.method !== 'GET') return json(res, 405, {error: 'Method not allowed.'})
+  if (resource === 'categories' || url.pathname.endsWith('/categories')) return categories(res)
   try {
     const rows = await contentRows()
     const products = rows.filter((row) => row.type === 'product')
