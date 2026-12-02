@@ -8,6 +8,7 @@ import {
   isAuthorized,
   missingErpIds,
   sameErpState,
+  stripLegacyPrices,
   validateErpPayload,
 } from './erp.js'
 import {
@@ -57,7 +58,7 @@ async function syncOne(product, store, now) {
 
   for (let attempt = 0; attempt < UPDATE_ATTEMPTS; attempt += 1) {
     if (sameErpState(row.data, derived)) return 'unchanged'
-    const applied = await store.updateIfUnchanged(row.id, row.updated_at, {data: {...row.data, ...derived}})
+    const applied = await store.updateIfUnchanged(row.id, row.updated_at, {data: {...stripLegacyPrices(row.data), ...derived}})
     if (applied) return 'updated'
     row = await store.getRow(row.id)
     if (!row) return 'failed'

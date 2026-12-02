@@ -1,21 +1,24 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import { ArrowRight, Check, Heart, Scale } from "lucide-react";
+import { Link, useOutletContext } from "react-router-dom";
+import { ArrowRight, Check, Heart, MessageCircle, Scale } from "lucide-react";
 import ProductVisualPlaceholder from "./ProductVisualPlaceholder";
-import { formatPrice } from "../lib/format";
-import { erpPriceInfo } from "../lib/erpVariants";
+import { askMessage } from "../lib/ask";
+import { createWhatsAppLink } from "../config/contact";
+import { erpStockInfo } from "../lib/erpVariants";
 import { productSlug } from "../lib/slug";
 import { sanityImageUrl, sanityImageSrcSet } from "../lib/sanityImage";
 import { useSavedProducts } from "../context/SavedProductsContext";
 
 export default function CatalogProductCard({ product }) {
-  const erp = erpPriceInfo(product);
+  const { siteSettings } = /** @type {any} */ (useOutletContext() || {});
+  const erp = erpStockInfo(product);
   const isUnavailable = erp.hasVariants
     ? erp.allSoldOut
     : product.status === "soldOut" || product.stockStatus === "soldOut";
   const isComingSoon = product.status === "comingSoon";
   const slug = productSlug(product);
   const name = product.name?.trim() || "Untitled product";
+  const askLink = createWhatsAppLink(askMessage({ name, whatsAppMessage: "" }), siteSettings?.whatsAppNumber);
   const [failedImageUrl, setFailedImageUrl] = useState(null);
   const hasImage = Boolean(product.mainImageUrl) && failedImageUrl !== product.mainImageUrl;
   const { isWishlisted, toggleWishlist, isCompared, toggleCompare, compareFull } = useSavedProducts();
@@ -72,19 +75,21 @@ export default function CatalogProductCard({ product }) {
         )}
         {(isUnavailable || isComingSoon) && (
           <p className="mt-2 text-xs font-semibold text-clay-strong">
-            {isComingSoon ? "Coming soon" : erp.hasVariants ? "Habis" : "Sold out"}
+            {isComingSoon ? "Coming soon" : "Out of stock"}
           </p>
         )}
-        <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-3 pt-6">
-          <p className="min-w-0 break-words font-display text-xl tracking-[-0.02em] text-cocoa">
-            {erp.hasVariants && erp.differs && (
-              <span className="mr-1.5 font-sans text-xs font-medium tracking-normal text-cocoa/70">mulai dari</span>
-            )}
-            {formatPrice(erp.hasVariants ? erp.lowest : product.price, product.currency)}
-          </p>
+        <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-3 pt-6">
+          <a
+            href={askLink}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="premium-button inline-flex min-w-0 items-center gap-1.5 bg-cocoa px-4 py-2.5 text-xs font-semibold text-cream hover:bg-clay"
+          >
+            <MessageCircle size={14} aria-hidden="true" /> Ask on WhatsApp
+          </a>
           <Link
             to={`/products/${slug}`}
-            className="premium-button inline-flex shrink-0 items-center gap-1.5 bg-cocoa px-4 py-2.5 text-xs font-semibold text-cream hover:bg-clay"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-cocoa/25 px-4 py-2.5 text-xs font-semibold text-cocoa transition hover:border-clay/40 hover:text-clay-strong"
           >
             Detail <ArrowRight size={14} aria-hidden="true" />
           </Link>

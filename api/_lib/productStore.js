@@ -1,3 +1,4 @@
+import {stripLegacyPrices} from './erp.js'
 import {contentRow} from './supabase.js'
 
 export async function resolveCollection(collectionId) {
@@ -9,7 +10,7 @@ export async function resolveCollection(collectionId) {
 
 export function productFromRow(row) {
   return {
-    ...row.data,
+    ...stripLegacyPrices(row.data),
     _id: row.id,
     hasDraft: row.status === 'draft',
     _updatedAt: row.updated_at,
@@ -26,8 +27,6 @@ export function productListItem(row) {
     status: row.data.status,
     featured: row.data.featured,
     displayOrder: row.data.displayOrder,
-    price: row.data.price,
-    currency: row.data.currency,
     category: row.data.collection?.name || null,
     categoryId: row.data.collection?.id || null,
     mainImage: row.data.mainImage || null,

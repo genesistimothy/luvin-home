@@ -1,4 +1,5 @@
-import { useOutletContext } from "react-router-dom";
+import { useOutletContext, useSearchParams } from "react-router-dom";
+import { findSegment, segmentContactMessage, segments as defaultSegments } from "../data/homeCopy";
 import { Clock, Mail, MapPin, MessageCircle, Truck } from "lucide-react";
 import Breadcrumb from "../components/Breadcrumb";
 import ContactForm from "../components/form/ContactForm";
@@ -20,7 +21,11 @@ function InfoRow({ icon: Icon, label, value }) {
 }
 
 export default function ContactPage() {
-  const { siteSettings, faqs } = /** @type {any} */ (useOutletContext());
+  const { siteSettings, faqs, homepage } = /** @type {any} */ (useOutletContext());
+  const [searchParams] = useSearchParams();
+  // /contact?segment=villa pre-fills the message for that kind of space.
+  const segment = findSegment(searchParams.get("segment"), homepage?.segments?.length ? homepage.segments : defaultSegments);
+  const segmentMessage = segment ? segmentContactMessage(segment) : "";
   const whatsAppLink = createWhatsAppLink(siteSettings.defaultWhatsAppMessage, siteSettings.whatsAppNumber);
   const mapQuery = encodeURIComponent(siteSettings.businessAddress || siteSettings.brandName || "Luvin Home");
 
@@ -67,7 +72,7 @@ export default function ContactPage() {
           </div>
 
           <div>
-            <ContactForm />
+            <ContactForm key={segment?.key || "general"} initialMessage={segmentMessage} />
           </div>
         </div>
 

@@ -7,8 +7,8 @@ import { parseJsonSafe } from "../../lib/api";
 
 const initialForm = { name: "", email: "", phone: "", message: "" };
 
-export default function ContactForm() {
-  const [form, setForm] = useState(initialForm);
+export default function ContactForm({ initialMessage = "" }) {
+  const [form, setForm] = useState({ ...initialForm, message: initialMessage });
   const [company, setCompany] = useState("");
   const [errors, setErrors] = useState(/** @type {Record<string, string>} */ ({}));
   const [status, setStatus] = useState("idle");

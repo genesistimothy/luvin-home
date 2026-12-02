@@ -4,8 +4,8 @@ import { ArrowRight, Check, ChevronLeft, ChevronRight, Heart, Maximize2, Message
 import Breadcrumb from "../components/Breadcrumb";
 import ProductVisualPlaceholder from "../components/ProductVisualPlaceholder";
 import { createWhatsAppLink } from "../config/contact";
-import { formatPrice } from "../lib/format";
-import { erpPriceInfo, erpVariants, hasColourLabels } from "../lib/erpVariants";
+import { askMessage } from "../lib/ask";
+import { erpStockInfo, erpVariants, hasColourLabels } from "../lib/erpVariants";
 import { productSlug } from "../lib/slug";
 import { useSavedProducts } from "../context/SavedProductsContext";
 
@@ -151,6 +151,7 @@ export default function ProductDetailPage() {
   const { products, siteSettings } = /** @type {any} */ (useOutletContext());
   const [activeImage, setActiveImage] = useState(0);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
+  const [selectedSku, setSelectedSku] = useState(null);
   const { isWishlisted, toggleWishlist, isCompared, toggleCompare, compareFull } = useSavedProducts();
 
   const product = useMemo(() => products.find((item) => productSlug(item) === slug), [products, slug]);
@@ -178,16 +179,18 @@ export default function ProductDetailPage() {
     ...(product.galleryImageUrls || []),
   ];
 
-  const erp = erpPriceInfo(product);
+  const erp = erpStockInfo(product);
   const variants = erpVariants(product);
+  const showColours = hasColourLabels(product);
+  // The colour chosen in the chips (default: the first one in stock) is carried into the WhatsApp message.
+  const selectedVariant = showColours
+    ? variants.find((variant) => variant.sku === selectedSku) || variants.find((variant) => variant.available && variant.colour?.trim()) || variants.find((variant) => variant.colour?.trim())
+    : null;
   const isUnavailable = erp.hasVariants
     ? erp.allSoldOut
     : product.status === "soldOut" || product.stockStatus === "soldOut";
   const isComingSoon = product.status === "comingSoon";
-  const message =
-    product.whatsAppMessage
-    || siteSettings.defaultWhatsAppMessage?.replace(/collection/i, product.name)
-    || `Hello Luvin Home, I would like to know more about the ${product.name}.`;
+  const message = askMessage(product, selectedVariant?.colour);
   const whatsAppLink = createWhatsAppLink(message, siteSettings.whatsAppNumber);
   const specs = buildSpecs(product);
   const wishlisted = isWishlisted(slug);
@@ -267,7 +270,7 @@ export default function ProductDetailPage() {
 
             {(isUnavailable || isComingSoon) && (
               <p className="mt-3 inline-block rounded-full bg-clay/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-clay-strong">
-                {isComingSoon ? "Coming soon" : erp.hasVariants ? "Habis" : "Sold out — enquire for availability"}
+                {isComingSoon ? "Coming soon" : erp.hasVariants ? "Out of stock" : "Sold out — enquire for availability"}
               </p>
             )}
 
@@ -275,39 +278,36 @@ export default function ProductDetailPage() {
               <p className="mt-6 max-w-xl leading-8 text-cocoa/[0.72]">{product.productStory || product.shortDescription}</p>
             )}
 
-            <div className="mt-8 flex items-baseline gap-3">
-              {product.compareAtPrice && (
-                <p className="text-lg text-cocoa/70 line-through">{formatPrice(product.compareAtPrice, product.currency)}</p>
-              )}
-              <p className="font-display text-3xl tracking-[-0.02em] text-cocoa">
-                {erp.hasVariants && erp.differs && (
-                  <span className="mr-2 font-sans text-sm font-medium tracking-normal text-cocoa/70">mulai dari</span>
-                )}
-                {formatPrice(erp.hasVariants ? erp.lowest : product.price, product.currency)}
-              </p>
-            </div>
-
-            {hasColourLabels(product) && (
-              <div className="mt-6">
+            {showColours && (
+              <div className="mt-8">
                 <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-clay-strong">Color options</h2>
-                <ul className="mt-3 divide-y divide-oat/40 overflow-hidden rounded-2xl border border-oat/50 bg-cream">
-                  {variants.map((variant) => (
-                    <li key={variant.sku} className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
-                      {variant.colour?.trim() && (
-                        <span className={`font-medium ${variant.available ? "text-cocoa" : "text-cocoa/50"}`}>{variant.colour}</span>
-                      )}
-                      <span className="ml-auto flex items-center gap-3">
-                        <span className={variant.available ? "text-cocoa" : "text-cocoa/50"}>
-                          {formatPrice(variant.price, product.currency)}
-                        </span>
-                        {!variant.available && (
-                          <span className="rounded-full bg-clay/10 px-2.5 py-0.5 text-[0.68rem] font-semibold uppercase tracking-[0.08em] text-clay-strong">
-                            Habis
-                          </span>
-                        )}
-                      </span>
-                    </li>
-                  ))}
+                <ul className="mt-3 flex flex-wrap gap-2.5" aria-label="Color options">
+                  {variants.filter((variant) => variant.colour?.trim()).map((variant) => {
+                    const selected = selectedVariant?.sku === variant.sku;
+                    return (
+                      <li key={variant.sku}>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedSku(variant.sku)}
+                          aria-pressed={selected}
+                          className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition motion-safe:active:scale-[0.98] ${
+                            selected
+                              ? "border-cocoa bg-cocoa text-cream"
+                              : variant.available
+                                ? "border-oat/70 bg-cream text-cocoa hover:border-clay/40"
+                                : "border-oat/50 bg-cream text-cocoa/50 hover:border-clay/30"
+                          }`}
+                        >
+                          {variant.colour}
+                          {!variant.available && (
+                            <span className={`rounded-full px-2 py-0.5 text-[0.62rem] font-semibold uppercase tracking-[0.08em] ${selected ? "bg-cream/20 text-cream" : "bg-clay/10 text-clay-strong"}`}>
+                              Out of stock
+                            </span>
+                          )}
+                        </button>
+                      </li>
+                    );
+                  })}
                 </ul>
               </div>
             )}
@@ -320,7 +320,7 @@ export default function ProductDetailPage() {
                 className="premium-button inline-flex items-center justify-center gap-2 bg-cocoa px-7 py-4 text-sm font-bold text-cream hover:bg-clay"
               >
                 <MessageCircle size={18} />
-                {isComingSoon ? "Notify Me via WhatsApp" : "Consult via WhatsApp"}
+                {isComingSoon ? "Notify Me via WhatsApp" : "Ask on WhatsApp"}
               </a>
               <button
                 type="button"

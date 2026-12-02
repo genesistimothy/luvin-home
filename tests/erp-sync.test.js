@@ -5,16 +5,18 @@ import {
   MAX_VARIANTS,
   deriveErpFields,
   draftIdFor,
+  hasLegacyPrices,
   isAuthorized,
   isErpManaged,
   lockErpFields,
   mergeAdminEdit,
   sameErpState,
+  stripLegacyPrices,
   validateErpPayload,
 } from '../api/_lib/erp.js'
 import {handleErpSync} from '../api/_lib/erpSync.js'
 import {validateProductInput} from '../api/_lib/product.js'
-import {erpPriceInfo, hasColourLabels} from '../src/lib/erpVariants.js'
+import {erpStockInfo, hasColourLabels} from '../src/lib/erpVariants.js'
 
 const SECRET = 'test-erp-secret-with-enough-length'
 const NOW = '2026-11-20T03:00:00.000Z'
@@ -87,7 +89,7 @@ const websiteRow = (overrides = {}) => ({
   status: 'published',
   display_order: 4,
   data: {
-    name: 'Aurelia Dining Set',
+    name: 'Elora Dining Set',
     slug: 'aurelia-131-dining-set',
     sku: 'LUV-004',
     status: 'active',
@@ -248,7 +250,7 @@ test('an empty colour is accepted and stored as an empty string; the key must st
   const draft = store.rows.get(draftIdFor('P-100'))
   assert.equal(draft.data.erp.variants[0].colour, '')
   assert.deepEqual(draft.data.colors, [], 'an empty colour is not listed as a colour')
-  assert.equal(draft.data.price, 4_499_000)
+  assert.equal('price' in draft.data, false, 'the ERP price is accepted but never stored')
 })
 
 test('empty colours are left out of the derived colour list, labelled ones are kept', () => {
@@ -268,9 +270,11 @@ test('colour labels: a single labelled variant shows its colour, empty colours s
 
 // ---- derived fields ----------------------------------------------------
 
-test('price is the lowest colour price and stock follows colour availability', () => {
+test('no price is derived, and stock follows colour availability', () => {
   const derived = deriveErpFields(erpProduct(), NOW)
-  assert.equal(derived.price, 1_500_000)
+  assert.equal('price' in derived, false)
+  assert.equal('currency' in derived, false)
+  assert.ok(derived.erp.variants.every((stored) => !('price' in stored)), 'variants carry no price')
   assert.equal(derived.stockStatus, 'inStock')
   assert.deepEqual(derived.colors, ['Hitam', 'Krem'])
   assert.equal('sku' in derived, false, 'the product code is never derived from the ERP')
@@ -292,14 +296,16 @@ test('same state ignores the sync time', () => {
 test('a mapped product gets only ERP-owned fields; website-owned fields are never touched', async () => {
   const store = fakeStore([websiteRow()])
   const before = clone(store.rows.get('product-aurelia'))
-  const res = await run(payload([erpProduct({websiteProductId: 'product-aurelia', name: 'Aurelia 131 Dining Set (ERP)'})]), store)
+  const res = await run(payload([erpProduct({websiteProductId: 'product-aurelia', name: 'Elora Dining Set (ERP)'})]), store)
   assert.equal(res.statusCode, 200)
   assert.deepEqual({updated: res.json.updated, created: res.json.created, unchanged: res.json.unchanged, failed: res.json.failed}, {updated: 1, created: 0, unchanged: 0, failed: 0})
 
   const after = store.rows.get('product-aurelia')
   // ERP-owned fields changed
-  assert.equal(after.data.name, 'Aurelia 131 Dining Set (ERP)')
-  assert.equal(after.data.price, 1_500_000)
+  assert.equal(after.data.name, 'Elora Dining Set (ERP)')
+  // the legacy website price (2_499_000) is removed by the sync, and the ERP price is not stored
+  assert.equal('price' in after.data, false)
+  assert.equal('currency' in after.data, false)
   assert.deepEqual(after.data.colors, ['Hitam', 'Krem'])
   assert.equal(after.data.stockStatus, 'inStock')
   assert.equal(after.data.erp.produkId, 'P-100')
@@ -331,8 +337,8 @@ test('change detection ignores the key order the database stores (jsonb reorders
 
   // the stored variants now have the database's key order, not the order the website writes
   const stored = store.rows.get('product-aurelia').data.erp.variants[0]
-  assert.deepEqual(Object.keys(stored), ['sku', 'price', 'colour', 'available'])
-  assert.notDeepEqual(Object.keys(stored), Object.keys(deriveErpFields(erpProduct(), NOW).erp.variants[0]))
+  assert.deepEqual(Object.keys(stored), ['sku', 'colour', 'available'])
+  // (with prices gone the written order happens to match, so also check a reordered copy below)
 
   const writes = store.writes
   const second = await run(body, store)
@@ -343,7 +349,7 @@ test('change detection ignores the key order the database stores (jsonb reorders
 test('sameErpState: key order never matters, real differences always do', () => {
   const derived = deriveErpFields(erpProduct(), NOW)
   const reordered = JSON.parse(JSON.stringify(derived))
-  reordered.erp.variants = reordered.erp.variants.map(({available, price, colour, sku}) => ({available, price, colour, sku}))
+  reordered.erp.variants = reordered.erp.variants.map(({available, colour, sku}) => ({available, colour, sku}))
   assert.equal(sameErpState(reordered, derived), true)
 
   const flip = (change) => {
@@ -352,7 +358,6 @@ test('sameErpState: key order never matters, real differences always do', () => 
     return copy
   }
   assert.equal(sameErpState(flip((v) => { v.available = !v.available }), derived), false)
-  assert.equal(sameErpState(flip((v) => { v.price += 1 }), derived), false)
   assert.equal(sameErpState(flip((v) => { v.colour = 'Lain' }), derived), false)
   assert.equal(sameErpState(flip((v) => { v.sku = 'LAIN-1' }), derived), false)
   assert.equal(sameErpState({...reordered, name: 'Nama lain'}, derived), false)
@@ -384,7 +389,7 @@ test('an ERP product with no website product becomes one hidden draft, once', as
   assert.equal(draft.slug, 'elora-dining-chair-set-4')
   assert.equal(draft.data.name, 'Elora Dining Chair Set 4')
   assert.equal(draft.data.sku, '', 'a draft gets no product code; the owner fills it in /admin')
-  assert.equal(draft.data.price, 1_500_000)
+  assert.equal('price' in draft.data, false)
   assert.equal(draft.data.erp.variants.length, 2)
   assert.equal(draft.data.mainImage, null)
   assert.equal(draft.data.collection, null)
@@ -503,7 +508,7 @@ test('data.erp holds availability booleans only, never stock quantities', async 
   for (const row of store.rows.values()) {
     if (!row.data.erp) continue
     for (const stored of row.data.erp.variants) {
-      assert.deepEqual(Object.keys(stored).sort(), ['available', 'colour', 'price', 'sku'])
+      assert.deepEqual(Object.keys(stored).sort(), ['available', 'colour', 'sku'])
       assert.equal(typeof stored.available, 'boolean')
     }
     assert.deepEqual(Object.keys(row.data.erp).sort(), ['produkId', 'syncedAt', 'variants'])
@@ -560,7 +565,7 @@ test('a row that changes during the sync is re-read and the sync still applies',
   assert.equal(res.json.updated, 1)
   const row = store.rows.get('product-aurelia')
   assert.equal(row.data.shortDescription, 'Edited in admin meanwhile')
-  assert.equal(row.data.price, 1_500_000)
+  assert.equal(row.data.name, 'Elora Dining Chair Set 4')
 })
 
 test('a store failure returns 500 with the counts so far and is safe to retry', async () => {
@@ -601,7 +606,7 @@ test('an admin edit of an ERP-managed product keeps every ERP-owned field', () =
   const merged = mergeAdminEdit(data, product, {category: 'Dining Collection', galleryImages: data.galleryImages})
 
   assert.equal(merged.name, data.name)
-  assert.equal(merged.price, data.price)
+  assert.equal('price' in merged, false, 'saving from the admin drops any old price')
   assert.equal(merged.stockStatus, data.stockStatus)
   assert.deepEqual(merged.colors, data.colors)
   assert.deepEqual(merged.erp, data.erp)
@@ -620,18 +625,56 @@ test('a product without ERP data is edited exactly as before', () => {
   assert.equal(errors, undefined)
   const merged = mergeAdminEdit(data, product)
   assert.equal(merged.name, 'Renamed in admin')
-  assert.equal(merged.price, 123456)
+  assert.equal('price' in merged, false)
+  assert.equal('currency' in merged, false)
 })
 
 // ---- public display facts ----------------------------------------------
 
-test('display facts: lowest price, "mulai dari" only when prices differ, "Habis" when all are out', () => {
-  assert.deepEqual(erpPriceInfo({}), {hasVariants: false, lowest: null, differs: false, allSoldOut: false})
-  const mixed = erpPriceInfo({erp: {variants: [variant(), variant({sku: 'B', colour: 'Krem', price: 1_600_000, available: false})]}})
-  assert.deepEqual(mixed, {hasVariants: true, lowest: 1_500_000, differs: true, allSoldOut: false})
-  const same = erpPriceInfo({erp: {variants: [variant(), variant({sku: 'B', colour: 'Krem'})]}})
-  assert.equal(same.differs, false)
-  const allOut = erpPriceInfo({erp: {variants: [variant({available: false}), variant({sku: 'B', colour: 'Krem', available: false})]}})
-  assert.equal(allOut.allSoldOut, true)
-  assert.equal(erpPriceInfo({erp: {variants: [variant({price: 0})]}}).lowest, null)
+test('display facts: "Out of stock" only when every colour is out', () => {
+  assert.deepEqual(erpStockInfo({}), {hasVariants: false, allSoldOut: false})
+  assert.deepEqual(erpStockInfo({erp: {variants: [variant(), variant({sku: 'B', colour: 'Krem', available: false})]}}), {hasVariants: true, allSoldOut: false})
+  assert.equal(erpStockInfo({erp: {variants: [variant({available: false}), variant({sku: 'B', colour: 'Krem', available: false})]}}).allSoldOut, true)
+})
+
+// ---- prices are never stored -------------------------------------------
+
+test('the ERP may keep sending prices or stop: neither changes what is stored', () => {
+  const withPrice = validateErpPayload(payload([erpProduct()]))
+  assert.ok('payload' in withPrice)
+  assert.ok(withPrice.payload.products[0].variants.every((stored) => !('price' in stored)))
+  const noPrice = erpProduct({variants: [{sku: 'ELO-HIT', colour: 'Hitam', available: true}]})
+  assert.ok('payload' in validateErpPayload(payload([noPrice])), 'price is optional')
+  assert.ok('errors' in validateErpPayload(payload([erpProduct({variants: [{sku: 'ELO-HIT', colour: 'Hitam'}]})])), 'available is still required')
+})
+
+test('legacy prices count as a difference, so the next sync removes them from every old row', async () => {
+  const legacy = websiteRow()
+  legacy.data.compareAtPrice = 2_999_000
+  legacy.data.erp = {produkId: 'P-100', syncedAt: 'old', variants: [{sku: 'ELO-HIT', colour: 'Hitam', price: 1_500_000, available: true}, {sku: 'ELO-CRM', colour: 'Krem', price: 1_600_000, available: false}]}
+  legacy.data.name = 'Elora Dining Chair Set 4'
+  legacy.data.stockStatus = 'inStock'
+  legacy.data.colors = ['Hitam', 'Krem']
+  assert.equal(hasLegacyPrices(legacy.data), true)
+  assert.equal(sameErpState(legacy.data, deriveErpFields(erpProduct(), NOW)), false)
+
+  const store = fakeStore([legacy])
+  const first = await run(payload([erpProduct({websiteProductId: 'product-aurelia'})]), store)
+  assert.equal(first.json.updated, 1)
+  const row = store.rows.get('product-aurelia')
+  assert.equal(hasLegacyPrices(row.data), false)
+  for (const key of ['price', 'compareAtPrice', 'currency']) assert.equal(key in row.data, false, key)
+  assert.ok(row.data.erp.variants.every((stored) => !('price' in stored)))
+
+  const writes = store.writes
+  const second = await run(payload([erpProduct({websiteProductId: 'product-aurelia'})]), store)
+  assert.equal(second.json.unchanged, 1)
+  assert.equal(store.writes, writes, 'once clean, the product is left alone')
+})
+
+test('stripLegacyPrices removes every price and nothing else', () => {
+  const data = {name: 'X', price: 1, compareAtPrice: 2, currency: 'IDR', colors: ['A'], erp: {produkId: 'P', variants: [{sku: 'S', colour: 'A', price: 3, available: true}]}}
+  assert.deepEqual(stripLegacyPrices(data), {name: 'X', colors: ['A'], erp: {produkId: 'P', variants: [{sku: 'S', colour: 'A', available: true}]}})
+  assert.equal('price' in data, true, 'the input is not modified')
+  assert.deepEqual(stripLegacyPrices({name: 'Y'}), {name: 'Y'})
 })

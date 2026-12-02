@@ -1,6 +1,6 @@
 import {useEffect, useMemo, useState} from 'react'
 import {Edit3, Plus, Search} from 'lucide-react'
-import {adminRequest, formatDate, formatRupiah} from './adminApi'
+import {adminRequest, formatDate} from './adminApi'
 import {AdminLink} from './AdminApp'
 import {EmptyState, ErrorState} from './DashboardPage'
 
@@ -31,7 +31,7 @@ export function ProductsPage() {
         <select aria-label="Filter category" value={category} onChange={(event) => setCategory(event.target.value)}><option value="all">All categories</option>{state.categories.map((item) => <option key={item._id} value={item._id}>{item.name}</option>)}</select>
         <select aria-label="Filter status" value={status} onChange={(event) => setStatus(event.target.value)}><option value="all">All statuses</option>{['active','draft','soldOut','comingSoon','archived'].map((item) => <option key={item} value={item}>{item}</option>)}</select>
       </div>
-      {state.loading ? <div className="admin-table-loading admin-skeleton"/> : filtered.length ? <div className="admin-product-table-wrap"><table className="admin-product-table"><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Status</th><th>Updated</th><th><span className="sr-only">Actions</span></th></tr></thead><tbody>{filtered.map((product) => <tr key={product._id}><td><div className="admin-product-cell">{product.mainImage?.url ? <img src={product.mainImage.url} alt=""/> : <span className="admin-product-placeholder">LH</span>}<span><strong>{product.name}</strong><small>{product.sku || 'No SKU'}{product.hasDraft ? ' · Unpublished changes' : ''}</small></span></div></td><td>{product.category || '—'}</td><td>{formatRupiah(product.price)}</td><td><em className={`admin-status admin-status-${product.status}`}>{product.status}</em></td><td>{formatDate(product._updatedAt)}</td><td><AdminLink className="admin-icon-link" to={`/admin/products/${product._id}`}><Edit3 size={16}/> Edit</AdminLink></td></tr>)}</tbody></table></div> : <EmptyState title="No matching products" text="Adjust your search or filters, or add a new product."/>}
+      {state.loading ? <div className="admin-table-loading admin-skeleton"/> : filtered.length ? <div className="admin-product-table-wrap"><table className="admin-product-table"><thead><tr><th>Product</th><th>Category</th><th>Status</th><th>Updated</th><th><span className="sr-only">Actions</span></th></tr></thead><tbody>{filtered.map((product) => <tr key={product._id}><td><div className="admin-product-cell">{product.mainImage?.url ? <img src={product.mainImage.url} alt=""/> : <span className="admin-product-placeholder">LH</span>}<span><strong>{product.name}</strong><small>{product.sku || 'No SKU'}{product.hasDraft ? ' · Unpublished changes' : ''}</small></span></div></td><td>{product.category || '—'}</td><td><em className={`admin-status admin-status-${product.status}`}>{product.status}</em></td><td>{formatDate(product._updatedAt)}</td><td><AdminLink className="admin-icon-link" to={`/admin/products/${product._id}`}><Edit3 size={16}/> Edit</AdminLink></td></tr>)}</tbody></table></div> : <EmptyState title="No matching products" text="Adjust your search or filters, or add a new product."/>}
     </section>
   </div>
 }

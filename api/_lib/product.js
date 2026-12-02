@@ -13,7 +13,6 @@ export function validateProductInput(input) {
   const status = PRODUCT_STATUSES.includes(input.status) ? input.status : 'draft'
   const name = string(input.name, 120)
   const slug = string(input.slug?.current || input.slug, 96).toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').replace(/(^-|-$)/g, '')
-  const price = Number(input.price)
   const materials = list(input.materials)
   const benefits = list(input.benefits)
   const collectionId = string(input.collection?.id || input.collection?._id || input.collection?._ref, 128)
@@ -27,7 +26,6 @@ export function validateProductInput(input) {
   const errors = []
   if (!name) errors.push('Product name is required.')
   if (!slug) errors.push('Slug is required.')
-  if (!Number.isFinite(price) || price < 0) errors.push('Price must be zero or greater.')
   if (status === 'active') {
     if (!string(input.sku, 80)) errors.push('SKU is required for active products.')
     if (!collectionId) errors.push('Category is required for active products.')
@@ -45,8 +43,6 @@ export function validateProductInput(input) {
     displayOrder: Math.max(0, Math.trunc(Number(input.displayOrder) || 0)),
     shortDescription: string(input.shortDescription, 280),
     productStory: string(input.productStory, 1000),
-    price,
-    currency: 'IDR',
     colors: list(input.colors),
     dimensions: string(input.dimensions, 120),
     weight: string(input.weight, 40),

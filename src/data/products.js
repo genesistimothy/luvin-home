@@ -25,11 +25,10 @@ export const products = [
       "Thoughtfully proportioned for apartments, family rooms, and spaces that need to adapt.",
       "Quiet lines and grounded colours bring an easy sense of calm.",
     ],
-    price: 1999000,
     palette: ["#7A8060", "#B86F4D", "#827D75"],
   },
   {
-    name: "Sierra Woven Sofa - Armchair",
+    name: "Arlo Armchair",
     category: "Sofa Collection",
     colors: ["Sand Beige"],
     dimensions: "124 x 85 x 70 cm",
@@ -40,11 +39,10 @@ export const products = [
       "Its sand-toned weave brings warmth without asking for attention.",
       "At home beside a window, in a reading corner, or within a relaxed living room.",
     ],
-    price: 4099000,
     palette: ["#D8C3A5"],
   },
   {
-    name: "Sierra Woven Sofa - 3-Seater",
+    name: "Arlo Sofa Leather 3-Seater",
     category: "Sofa Collection",
     colors: ["Sand Beige"],
     dimensions: "224 x 85 x 70 cm",
@@ -55,11 +53,10 @@ export const products = [
       "A quiet, neutral silhouette that settles naturally into the room.",
       "Cushioned for the everyday rhythm of conversation, rest, and togetherness.",
     ],
-    price: 8199000,
     palette: ["#D8C3A5"],
   },
   {
-    name: "Aurelia 131 Dining Set",
+    name: "Elora Dining Set",
     category: "Dining Collection",
     colors: ["Carrara White Marble table top", "Chair color options"],
     dimensions: "Table 131 x 71 x 75 cm | Chair 71 x 43 x 55 cm",
@@ -74,11 +71,10 @@ export const products = [
       "Carrara-inspired tones lend the room a quiet sense of occasion.",
       "Considered proportions keep dining intimate and effortless.",
     ],
-    price: 2499000,
     palette: ["#F4EFE7", "#9D6B50"],
   },
   {
-    name: "Arden Dining Chair",
+    name: "Elora Dining Chair",
     category: "Dining Collection",
     colors: ["Terracotta"],
     dimensions: "71 x 43 x 55 cm",
@@ -88,11 +84,10 @@ export const products = [
       "A slender frame keeps the silhouette light and composed.",
       "Terracotta brings a warm, earthen note to the table.",
     ],
-    price: 400000,
     palette: ["#B86F4D"],
   },
   {
-    name: "Aurelia 131 Sintered Stone Dining Table",
+    name: "Elora Dining Table",
     category: "Dining Collection",
     colors: ["Carrara White Marble"],
     dimensions: "131 x 71 x 75 cm",
@@ -102,7 +97,6 @@ export const products = [
       "Its Carrara-inspired surface offers the beauty of stone with an easy temperament.",
       "A balanced footprint for modern rooms and intimate gatherings.",
     ],
-    price: 915000,
     palette: ["#F4EFE7"],
   },
 ];
@@ -125,15 +119,6 @@ export const materialDescriptions = {
   "Woven Upholstery":
     "Textured fabric surface that adds warmth, softness, and a refined living room feel.",
 };
-
-export const vision =
-  "To become the quiet, lasting presence in every home we help shape — furniture that feels less like a purchase, and more like it always belonged.";
-
-export const mission = [
-  "Choosing honest materials and considered proportions over passing trends.",
-  "Guiding every step, from first conversation to the moment a piece settles into your space.",
-  "Designing pieces meant to be lived with for years, not seasons.",
-];
 
 export const faqs = [
   {

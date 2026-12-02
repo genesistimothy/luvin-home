@@ -1,7 +1,7 @@
 import { useEffect } from "react";
-import { useOutletContext } from "react-router-dom";
-import { ArrowRight, Sparkles } from "lucide-react";
-import { vision, mission } from "../data/products";
+import { Link, useOutletContext } from "react-router-dom";
+import { ArrowRight, Briefcase, Building2, Home, Sparkles, Trees } from "lucide-react";
+import { vision as defaultVision, mission as defaultMission, segments as defaultSegments, splitInitial } from "../data/homeCopy";
 import { sanityImageSrcSet } from "../lib/sanityImage";
 
 function useScrollReveal(content) {
@@ -95,7 +95,49 @@ function Hero({ homepage }) {
   );
 }
 
-function ValuesSection() {
+const SEGMENT_ICONS = { home: Home, apartment: Building2, villa: Trees, office: Briefcase };
+// Warm, quiet tints for the placeholder tiles until there are photos.
+const SEGMENT_TILES = [
+  "from-oat to-linen",
+  "from-linen to-oat/70",
+  "from-clay/25 to-linen",
+  "from-umber/20 to-oat/60",
+];
+
+function SegmentsSection({ segments }) {
+  return (
+    <section id="spaces" className="section-shell bg-cream">
+      <div className="mx-auto max-w-7xl">
+        <SectionHeader kicker="Spaces" title="Made for the way you live." />
+        <div className="mt-14 grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+          {segments.map((segment, index) => {
+            const Icon = SEGMENT_ICONS[segment.key] || Home;
+            return (
+              <Link
+                key={segment.key}
+                to={`/contact?segment=${encodeURIComponent(segment.key)}`}
+                className="fade-up group flex h-full flex-col overflow-hidden rounded-[1.5rem] border border-oat/[0.55] bg-linen/60 shadow-[0_20px_60px_rgba(62,44,35,0.06)] transition-[transform,border-color] duration-200 motion-safe:hover:-translate-y-1.5 hover:border-clay/30"
+              >
+                <div className={`grid aspect-[16/10] place-items-center bg-gradient-to-br ${SEGMENT_TILES[index % SEGMENT_TILES.length]}`}>
+                  <Icon size={44} strokeWidth={1.25} className="text-clay-strong/80" aria-hidden="true" />
+                </div>
+                <div className="flex flex-1 flex-col p-6">
+                  <h3 className="font-display text-2xl tracking-[-0.02em] text-cocoa">{segment.title}</h3>
+                  <p className="mt-2 flex-1 leading-7 text-cocoa/[0.72]">{segment.tagline}</p>
+                  <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-clay-strong">
+                    Plan your {segment.title.toLowerCase()} <ArrowRight size={15} aria-hidden="true" />
+                  </span>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ValuesSection({ vision, mission }) {
   return (
     <section id="values" className="section-shell bg-linen">
       <div className="mx-auto max-w-7xl">
@@ -110,13 +152,21 @@ function ValuesSection() {
           </div>
           <div className="fade-up fade-up-delay">
             <p className="section-kicker">Our Mission</p>
-            <ul className="mt-4 space-y-4">
-              {mission.map((item) => (
-                <li key={item} className="flex gap-3 leading-7 text-cocoa/[0.72]">
-                  <span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-clay" aria-hidden="true" />
-                  <span>{item}</span>
-                </li>
-              ))}
+            <ul className="mt-4 space-y-5">
+              {mission.map((line, index) => {
+                const { initial, rest } = splitInitial(line);
+                return (
+                  <li key={`${index}-${line}`} className="flex items-baseline gap-1 leading-7 text-cocoa/[0.78]">
+                    <span className="font-display text-[2.6rem] font-semibold leading-none text-gold" aria-hidden="true">
+                      {initial}
+                    </span>
+                    <span>
+                      <span className="sr-only">{initial}</span>
+                      {rest}
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         </div>
@@ -131,10 +181,15 @@ export default function HomePage() {
 
   useScrollReveal(content);
 
+  const vision = homepage.vision || defaultVision;
+  const mission = Array.isArray(homepage.mission) && homepage.mission.length ? homepage.mission : defaultMission;
+  const segments = Array.isArray(homepage.segments) && homepage.segments.length ? homepage.segments : defaultSegments;
+
   return (
     <>
       <Hero homepage={homepage} />
-      <ValuesSection />
+      <SegmentsSection segments={segments} />
+      <ValuesSection vision={vision} mission={mission} />
     </>
   );
 }
