@@ -135,7 +135,7 @@ function Hero({ homepage }) {
               <img
                 src={heroImage}
                 srcSet={heroSrcSet}
-                sizes="(min-width: 1024px) 26rem, 90vw"
+                sizes="(min-width: 1024px) 860px, 170vw"
                 alt={heroAlt}
                 width="1694"
                 height="928"
