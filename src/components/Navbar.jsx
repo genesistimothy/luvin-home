@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { ChevronDown, Heart, Menu, MessageCircle, Scale, X } from "lucide-react";
 import { serviceLinks } from "../data/services";
@@ -16,42 +16,114 @@ const navBase = "relative border-b border-transparent pb-1 text-[0.75rem] font-m
 const navLinkClass = ({ isActive }) =>
   `${navBase} hover:text-clay-strong ${isActive ? "border-clay text-clay-strong" : "text-cocoa"}`;
 
-function NavDropdown({ label, items }) {
-  const [open, setOpen] = useState(false);
-  const closeIfOutside = (event) => {
-    if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+
+// Hover intent: a short delay before opening and a slightly longer one before closing, so a mouse that
+// crosses the gap or brushes past a label does not make the menu flicker.
+export const HOVER_OPEN_MS = 150;
+export const HOVER_CLOSE_MS = 250;
+
+/**
+ * A disclosure menu. `openId` lives in the navbar, so only one dropdown is ever open. It opens on hover
+ * (with the delays above) and on click / Enter / Space / ArrowDown, and closes on an item click, a route
+ * change, a click outside, Escape (focus returns to the trigger), and when focus leaves it.
+ */
+function NavDropdown({ id, label, items, openId, setOpenId }) {
+  const open = openId === id;
+  const wrapperRef = useRef(null);
+  const triggerRef = useRef(null);
+  const timer = useRef(0);
+  const panelId = `nav-menu-${id}`;
+
+  const cancelTimer = () => window.clearTimeout(timer.current);
+  useEffect(() => cancelTimer, []);
+
+  const close = () => setOpenId((current) => (current === id ? null : current));
+  const links = () => [...(wrapperRef.current?.querySelectorAll(`#${panelId} a`) || [])];
+  const focusLink = (index) => {
+    const list = links();
+    if (list.length) list[(index + list.length) % list.length].focus();
   };
+
+  const hoverOpen = (event) => {
+    if (event.pointerType !== "mouse") return;
+    cancelTimer();
+    timer.current = window.setTimeout(() => setOpenId(id), HOVER_OPEN_MS);
+  };
+  const hoverClose = (event) => {
+    if (event.pointerType !== "mouse") return;
+    cancelTimer();
+    timer.current = window.setTimeout(close, HOVER_CLOSE_MS);
+  };
+
+  const onTriggerKeyDown = (event) => {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      cancelTimer();
+      setOpenId(id);
+      window.requestAnimationFrame(() => focusLink(0));
+    }
+  };
+
+  const onPanelKeyDown = (event) => {
+    const list = links();
+    const index = list.indexOf(document.activeElement);
+    if (event.key === "ArrowDown") { event.preventDefault(); focusLink(index + 1); }
+    else if (event.key === "ArrowUp") { event.preventDefault(); focusLink(index <= 0 ? -1 : index - 1); }
+    else if (event.key === "Home") { event.preventDefault(); focusLink(0); }
+    else if (event.key === "End") { event.preventDefault(); focusLink(-1); }
+  };
+
+  const onWrapperKeyDown = (event) => {
+    if (event.key === "Escape" && open) {
+      event.stopPropagation();
+      cancelTimer();
+      close();
+      triggerRef.current?.focus();
+    }
+  };
+
+  const onBlur = (event) => {
+    if (!wrapperRef.current?.contains(event.relatedTarget)) close();
+  };
+
   return (
     <div
-      className="group relative"
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={(event) => { if (!event.currentTarget.contains(document.activeElement)) setOpen(false); }}
-      onFocus={() => setOpen(true)}
-      onBlur={closeIfOutside}
+      ref={wrapperRef}
+      data-nav-dropdown=""
+      role="presentation"
+      className="relative"
+      onPointerEnter={hoverOpen}
+      onPointerLeave={hoverClose}
+      onKeyDown={onWrapperKeyDown}
+      onBlur={onBlur}
     >
       <button
+        ref={triggerRef}
         type="button"
         aria-haspopup="true"
         aria-expanded={open}
-        className={`${navBase} peer flex items-center gap-1.5 text-cocoa hover:text-clay-strong focus-visible:text-clay-strong`}
+        aria-controls={panelId}
+        onClick={() => { cancelTimer(); setOpenId(open ? null : id); }}
+        onKeyDown={onTriggerKeyDown}
+        className={`${navBase} flex items-center gap-1.5 ${open ? "text-clay-strong" : "text-cocoa"} hover:text-clay-strong focus-visible:text-clay-strong`}
       >
         {label}
-        <ChevronDown size={13} className="transition duration-300 group-hover:rotate-180" />
+        <ChevronDown size={13} className={`transition duration-300 ${open ? "rotate-180" : ""}`} aria-hidden="true" />
       </button>
-      {/* pt-3 (not margin) keeps the gap to the trigger inside the hoverable/focusable
-          hit-area, so moving the cursor down into the panel doesn't cross dead space
-          and drop the hover state before a click can register. */}
+      {/* pt-3 (not margin) keeps the gap to the trigger inside the hover area, so moving the cursor down
+          into the panel does not cross dead space. */}
       <div
-        className="invisible absolute left-0 top-full z-10 w-60 pt-3
-          group-hover:visible
-          group-focus-within:visible
-          peer-focus:visible"
+        id={panelId}
+        role="presentation"
+        onKeyDown={onPanelKeyDown}
+        className={`absolute left-0 top-full z-10 w-60 pt-3 transition duration-150 ${open ? "visible opacity-100" : "invisible opacity-0"}`}
       >
         <div className="rounded-2xl border border-oat bg-cream p-2 shadow-[0_20px_50px_rgba(43,31,24,0.12)]">
           {items.map((item) => (
             <Link
               key={item.to}
               to={item.to}
+              onClick={() => { cancelTimer(); setOpenId(null); }}
               className="block rounded-xl px-3.5 py-2.5 text-[0.9rem] text-cocoa/80 transition hover:bg-linen hover:text-clay-strong focus-visible:bg-linen focus-visible:text-clay-strong focus-visible:outline-none"
             >
               {item.label}
@@ -82,16 +154,37 @@ function NavIconLink({ to, label, count, children }) {
 
 export default function Navbar({ siteSettings, collections, whatsAppLink }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [openId, setOpenId] = useState(/** @type {string | null} */ (null));
   const { pathname } = useLocation();
   const { wishlist, compareIds } = useSavedProducts();
 
+  // Escape closes the mobile menu and any open dropdown (the dropdown itself also returns focus to its trigger).
   useEffect(() => {
     const closeOnEscape = (event) => {
-      if (event.key === "Escape") setIsMenuOpen(false);
+      if (event.key === "Escape") {
+        setIsMenuOpen(false);
+        setOpenId(null);
+      }
     };
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, []);
+
+  // A route change closes everything.
+  useEffect(() => {
+    setOpenId(null);
+  }, [pathname]);
+
+  // A press outside an open dropdown closes it.
+  useEffect(() => {
+    if (!openId) return undefined;
+    const closeOnOutside = (event) => {
+      const target = /** @type {any} */ (event.target);
+      if (!target?.closest?.("[data-nav-dropdown]")) setOpenId(null);
+    };
+    document.addEventListener("pointerdown", closeOnOutside);
+    return () => document.removeEventListener("pointerdown", closeOnOutside);
+  }, [openId]);
 
   const closeMenu = () => setIsMenuOpen(false);
 
@@ -146,8 +239,8 @@ export default function Navbar({ siteSettings, collections, whatsAppLink }) {
           </span>
         </Link>
         <div className="hidden items-center gap-10 lg:flex">
-          <NavDropdown label="Products" items={productItems} />
-          <NavDropdown label="Services" items={serviceItems} />
+          <NavDropdown id="products" label="Products" items={productItems} openId={openId} setOpenId={setOpenId} />
+          <NavDropdown id="services" label="Services" items={serviceItems} openId={openId} setOpenId={setOpenId} />
           {SHOW_PROJECTS_BLOG && (
             <>
               <NavLink to="/projects" className={navLinkClass}>

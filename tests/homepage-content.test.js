@@ -349,6 +349,22 @@ test('inner pages share the 1200px container with the header, and the footer is 
   assert.match(nav2, /pathname === "\/"/)
 })
 
+test('header dropdowns behave like a menu: one open at a time, hover intent, click, Escape, outside, route, keyboard', () => {
+  const nav = readFileSync(new URL('../src/components/Navbar.jsx', import.meta.url), 'utf8')
+  assert.match(nav, /HOVER_OPEN_MS = 150/)
+  assert.match(nav, /HOVER_CLOSE_MS = 250/)
+  assert.match(nav, /const \[openId, setOpenId\]/, 'one shared open id means one open dropdown at a time')
+  assert.match(nav, /aria-expanded=\{open\}/)
+  assert.match(nav, /aria-controls=\{panelId\}/)
+  assert.match(nav, /event\.pointerType !== "mouse"/, 'hover opens only for a mouse, touch uses the click')
+  assert.match(nav, /document\.addEventListener\("pointerdown", closeOnOutside\)/, 'click outside closes')
+  assert.match(nav, /setOpenId\(null\);\s*\}, \[pathname\]\)/, 'a route change closes')
+  assert.match(nav, /onClick=\{\(\) => \{ cancelTimer\(\); setOpenId\(null\); \}\}/, 'an item click closes')
+  assert.match(nav, /event\.key === "Escape" && open[\s\S]*triggerRef\.current\?\.focus\(\)/, 'Escape closes and returns focus to the trigger')
+  for (const key of ['ArrowDown', 'ArrowUp', 'Home', 'End']) assert.ok(nav.includes(`"${key}"`), key)
+  assert.ok(!/group-hover:visible|group-focus-within:visible/.test(nav), 'no CSS-only hover state that can stay open')
+})
+
 test('hero style: arch or full-bleed, anything else falls back to arch, and it is saved with the rest', () => {
   assert.equal(validateHomepageInput({...valid(), heroStyle: 'fullbleed'}).fields.heroStyle, 'fullbleed')
   assert.equal(validateHomepageInput({...valid(), heroStyle: 'arch'}).fields.heroStyle, 'arch')
