@@ -6,6 +6,8 @@
   color: #2B1F18;
   background: #F7F1E8;
   --ease-premium: cubic-bezier(0.22, 1, 0.36, 1);
+  /* The fixed header's height: the hero is 100svh and starts below it. */
+  --header-h: 4.5rem;
   font-synthesis: none;
   text-rendering: geometricPrecision;
   -webkit-font-smoothing: antialiased;
@@ -88,14 +90,29 @@ section[id] {
 }
 
 @layer components {
-  /* One spacing and width system for the whole site:
-     - sections breathe 64px (mobile) / 80px (tablet) / 96px (desktop) top and bottom
-     - content sits in a centred 1200px container; only backgrounds and the hero image run full width
-     - section and page titles share one scale (36px mobile, up to 52px desktop); the hero stays larger */
+  /* One editorial rhythm for the whole site:
+     - every section has the same padding: 80px (mobile) / 96px (tablet) / 128px (desktop), top and bottom
+     - eyebrow -> title is always 20px (.head-gap), title -> content 48px / 64px (.content-gap)
+     - content sits in a centred 1200px container; only backgrounds and the hero photo run full width
+     - the hero is one full screen, the vision a calm 80svh moment; the other sections follow their content */
   .section-shell {
-    @apply px-5 py-16 sm:px-8 sm:py-24 lg:py-28;
+    @apply px-5 py-20 sm:px-8 sm:py-24 lg:py-32;
     padding-left: max(1.25rem, env(safe-area-inset-left));
     padding-right: max(1.25rem, env(safe-area-inset-right));
+  }
+
+  .head-gap {
+    margin-top: 1.25rem;
+  }
+
+  .content-gap {
+    margin-top: 3rem;
+  }
+
+  @media (min-width: 1024px) {
+    .content-gap {
+      margin-top: 4rem;
+    }
   }
 
   .site-container {
@@ -154,12 +171,13 @@ section[id] {
     border-radius: 999px 999px 20px 20px;
   }
 
+  /* Slow, subtle reveal on scroll: fade plus a 16px rise over 700ms, staggered by --i (90ms per step). */
   .fade-up {
     opacity: 0;
-    transform: translateY(1rem);
+    transform: translateY(16px);
     transition:
-      opacity 500ms var(--ease-premium),
-      transform 500ms var(--ease-premium);
+      opacity 700ms ease-out calc(var(--i, 0) * 90ms),
+      transform 700ms ease-out calc(var(--i, 0) * 90ms);
   }
 
   .fade-up.is-visible {
@@ -176,7 +194,7 @@ section[id] {
    gates live in one place. */
 .media-zoom,
 .media-zoom-sm {
-  transition: transform 300ms var(--ease-premium);
+  transition: transform 700ms ease-out;
 }
 
 .placeholder-lift {
@@ -190,7 +208,7 @@ section[id] {
 
 @media (hover: hover) and (pointer: fine) {
   .group:hover .media-zoom {
-    transform: scale(1.04);
+    transform: scale(1.03);
   }
 
   .group:hover .media-zoom-sm {

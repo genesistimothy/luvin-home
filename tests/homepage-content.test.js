@@ -77,7 +77,7 @@ test('hero image: https only, null clears, variants are filtered', () => {
 
 test('the editor view only exposes the editable fields', () => {
   const view = homepageEditorView({heroTitle: 'T', faqTitle: 'not editable', intelligenceTitle: 'nope'})
-  assert.deepEqual(Object.keys(view).sort(), ['heroDescription', 'heroEyebrow', 'heroImage', 'heroTitle', 'mission', 'segments', 'vision'])
+  assert.deepEqual(Object.keys(view).sort(), ['heroDescription', 'heroEyebrow', 'heroImage', 'heroStyle', 'heroTitle', 'mission', 'segments', 'vision'])
   assert.equal(view.heroTitle, 'T')
   assert.equal(view.vision, null)
 })
@@ -262,6 +262,37 @@ test('headline emphasis, contact prefill and contact detail formatting', () => {
   assert.equal(formatHours(null), '')
   assert.equal(formatDeliveryArea('Indonesia'), 'Across Indonesia')
   assert.equal(formatDeliveryArea('Jakarta only'), 'Jakarta only')
+})
+
+test('hero style: arch or full-bleed, anything else falls back to arch, and it is saved with the rest', () => {
+  assert.equal(validateHomepageInput({...valid(), heroStyle: 'fullbleed'}).fields.heroStyle, 'fullbleed')
+  assert.equal(validateHomepageInput({...valid(), heroStyle: 'arch'}).fields.heroStyle, 'arch')
+  for (const heroStyle of [undefined, '', 'banner', 'FULLBLEED', null, 3]) assert.equal(validateHomepageInput({...valid(), heroStyle}).fields.heroStyle, 'arch', String(heroStyle))
+  assert.equal(homepageEditorView({heroStyle: 'fullbleed'}).heroStyle, 'fullbleed')
+  assert.equal(homepageEditorView({heroStyle: 'weird'}).heroStyle, null)
+})
+
+test('editorial rhythm: one section padding, no scroll-snap, slow staggered reveal, no desktop chat bubble', () => {
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8')
+  assert.match(css, /\.section-shell \{\s*@apply px-5 py-20 sm:px-8 sm:py-24 lg:py-32;/, '80px mobile / 128px desktop')
+  assert.match(css, /\.head-gap \{\s*margin-top: 1\.25rem;/)
+  assert.match(css, /\.content-gap \{\s*margin-top: 3rem;/)
+  assert.ok(!/scroll-snap/.test(css), 'no scroll-snap')
+  assert.match(css, /translateY\(16px\)/)
+  assert.match(css, /opacity 700ms ease-out calc\(var\(--i, 0\) \* 90ms\)/)
+  assert.match(css, /\.media-zoom,\s*\.media-zoom-sm \{\s*transition: transform 700ms ease-out;/)
+  assert.match(css, /\.group:hover \.media-zoom \{\s*transform: scale\(1\.03\);/)
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.fade-up,[\s\S]*opacity: 1;/, 'reduced motion shows everything at once')
+  assert.match(css, /--header-h: 4\.5rem/)
+
+  const home = readFileSync(new URL('../src/pages/HomePage.jsx', import.meta.url), 'utf8')
+  assert.match(home, /min-h-\[calc\(100svh-var\(--header-h\)\)\]/, 'the hero is one full screen below the header')
+  assert.match(home, /min-h-\[80svh\]/, 'the vision is a calm 80svh moment')
+  assert.match(home, /heroStyle === "fullbleed"/)
+
+  const chat = readFileSync(new URL('../src/components/FloatingWhatsApp.jsx', import.meta.url), 'utf8')
+  assert.match(chat, /lg:hidden/, 'the chat bar is for phones and tablets only')
+  assert.ok(!/rounded-full/.test(chat), 'the round floating bubble is gone')
 })
 
 test('the design tokens and fonts are in place for public pages', () => {

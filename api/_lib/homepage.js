@@ -5,6 +5,7 @@
 
 export const SEGMENT_KEYS = ['home', 'apartment', 'villa', 'office']
 export const MAX_MISSION_LINES = 8
+export const HERO_STYLES = ['arch', 'fullbleed']
 const IMAGE_URL_MAX = 500
 
 const text = (value, max) => (typeof value === 'string' ? value.replace(/\r\n/g, '\n').trim().slice(0, max) : '')
@@ -27,6 +28,8 @@ export function validateHomepageInput(input) {
   fields.heroTitle = heroTitle
   fields.heroEyebrow = text(input.heroEyebrow, 120)
   fields.heroDescription = text(input.heroDescription, 400)
+  // "arch" (text + an arch photo frame) or "fullbleed" (a large photo behind the text). Anything else is arch.
+  fields.heroStyle = HERO_STYLES.includes(input.heroStyle) ? input.heroStyle : 'arch'
 
   const vision = text(input.vision, 500)
   if (!vision) errors.push('The vision is required.')
@@ -84,6 +87,7 @@ export function homepageEditorView(data = {}) {
     heroTitle: data.heroTitle ?? null,
     heroDescription: data.heroDescription ?? null,
     heroImage: data.heroImage ?? null,
+    heroStyle: HERO_STYLES.includes(data.heroStyle) ? data.heroStyle : null,
     vision: data.vision ?? null,
     mission: Array.isArray(data.mission) ? data.mission : null,
     segments: Array.isArray(data.segments) ? data.segments : null,

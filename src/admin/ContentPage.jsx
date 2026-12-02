@@ -19,6 +19,7 @@ const toForm = (homepage) => ({
   heroTitle: homepage.heroTitle ?? hero.heroTitle,
   heroDescription: homepage.heroDescription ?? hero.heroDescription,
   heroImage: homepage.heroImage || null,
+  heroStyle: homepage.heroStyle === 'fullbleed' ? 'fullbleed' : 'arch',
   vision: homepage.vision ?? defaultVision,
   mission: homepage.mission?.length ? homepage.mission : defaultMission,
   segments: defaultSegments.map((fallback) => ({...fallback, ...(homepage.segments || []).find((segment) => segment.key === fallback.key)})),
@@ -90,6 +91,7 @@ export function ContentPage() {
     <div className="admin-form-layout">
       <div className="admin-form-main">
         <section className="admin-panel admin-form-section"><div><p className="admin-eyebrow">HERO</p><h2>First impression</h2></div><div className="admin-form-grid">
+          <Field label="Hero style" hint="Arch: text with an arch photo frame. Full-bleed: a large photo behind the text (use it once real photography is in)."><select value={form.heroStyle} onChange={(event) => update('heroStyle', event.target.value)}><option value="arch">Arch</option><option value="fullbleed">Full-bleed</option></select></Field>
           <Field label="Badge" hint="The small line above the headline."><input maxLength={120} value={form.heroEyebrow} onChange={(event) => update('heroEyebrow', event.target.value)}/></Field>
           <Field label="Headline" wide><input required maxLength={160} value={form.heroTitle} onChange={(event) => update('heroTitle', event.target.value)}/></Field>
           <Field label="Subheadline" wide><textarea rows={3} maxLength={400} value={form.heroDescription} onChange={(event) => update('heroDescription', event.target.value)}/></Field>
