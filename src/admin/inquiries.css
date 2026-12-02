@@ -29,6 +29,9 @@
 .admin-status-buttons { display:grid; gap:8px; }
 .admin-status-buttons .admin-secondary-button.is-current { border-color:var(--admin-cocoa); background:var(--admin-linen); font-weight:800; }
 .admin-muted { color:rgba(62,44,35,.5); font-size:13px; }
+.admin-reply-buttons { display:grid; gap:14px; }
+.admin-reply-buttons > div > a:first-child { width:100%; justify-content:center; }
+.admin-inquiry-phone { display:block; margin-top:4px; color:rgba(62,44,35,.6); font-size:11px; }
 .admin-inquiry-side .admin-reply-alt { display:block; margin-top:10px; text-align:center; font-size:12px; }
 
 @media (max-width:1020px) { .admin-inquiry-layout { grid-template-columns:1fr; } }

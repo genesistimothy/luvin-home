@@ -1,5 +1,5 @@
 import {requireAdmin} from '../_lib/auth.js'
-import {INQUIRY_STATUSES, isUuid, isValidInquiryStatus, replyLink} from '../_lib/contactLinks.js'
+import {INQUIRY_STATUSES, isUuid, isValidInquiryStatus, replyLinks} from '../_lib/contactLinks.js'
 import {json, readJson} from '../_lib/http.js'
 import {getInquiry, listInquiries, signInquiryImage, updateInquiryStatus} from '../_lib/supabase.js'
 
@@ -11,6 +11,7 @@ export const toListItem = (row) => ({
   type: row.type,
   name: row.name,
   contact: row.contact,
+  phone: row.phone || null,
   serviceName: row.service_name,
   preview: String(row.message || '').slice(0, PREVIEW_LENGTH),
   hasPhoto: Boolean(row.reference_image_path),
@@ -23,6 +24,7 @@ export const toDetail = (row, imageUrl) => ({
   type: row.type,
   name: row.name,
   contact: row.contact,
+  phone: row.phone || null,
   message: row.message,
   roomType: row.room_type,
   budgetRange: row.budget_range,
@@ -31,7 +33,7 @@ export const toDetail = (row, imageUrl) => ({
   hasPhoto: Boolean(row.reference_image_path),
   imageUrl: imageUrl || null,
   status: row.status,
-  reply: replyLink(row),
+  replies: replyLinks(row),
 })
 
 export const countByStatus = (rows) => {

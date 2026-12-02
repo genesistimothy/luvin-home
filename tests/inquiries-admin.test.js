@@ -84,7 +84,7 @@ test('list and detail shapes expose no storage path', () => {
   assert.equal('reference_image_path' in item, false)
   const detail = toDetail(row, 'https://signed')
   assert.equal(detail.imageUrl, 'https://signed')
-  assert.equal(detail.reply.kind, 'whatsapp')
+  assert.equal(detail.replies[0].kind, 'whatsapp')
   assert.equal('reference_image_path' in detail, false)
   assert.deepEqual(countByStatus([row, {...row, status: 'closed'}]), {all: 2, new: 1, contacted: 0, closed: 1})
 })

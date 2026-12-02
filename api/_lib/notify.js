@@ -1,4 +1,4 @@
-import {whatsAppNumber} from './contactLinks.js'
+import {inquiryWhatsAppNumber, whatsAppNumber} from './contactLinks.js'
 
 const SITE_ORIGIN = 'https://luvinhome.id'
 const DEFAULT_FROM = 'Luvin Home <notifications@luvinhome.id>'
@@ -35,7 +35,7 @@ export function notifyRecipients(env = process.env) {
 /**
  * Subject, plain text and HTML for one new inquiry. Every customer-supplied value is escaped
  * in the HTML. The photo itself is never attached: the email only says one exists.
- * @param {{id: string, created_at: string, type: string, name: string, contact: string, message?: string,
+ * @param {{id: string, created_at: string, type: string, name: string, contact: string, phone?: string|null, message?: string,
  *   room_type?: string|null, budget_range?: string|null, service_name?: string|null, reference_image_path?: string|null}} inquiry
  */
 export function buildInquiryEmail(inquiry) {
@@ -43,8 +43,10 @@ export function buildInquiryEmail(inquiry) {
   const typeLabel = isService ? 'Service request' : 'Contact message'
   const subject = `New inquiry: ${oneLine(inquiry.name, 80)} (${isService ? 'service request' : 'contact message'})`
   const adminUrl = `${SITE_ORIGIN}/admin/inquiries/${encodeURIComponent(inquiry.id)}`
-  const digits = whatsAppNumber(inquiry.contact)
+  // WhatsApp from the separate phone number first, else from a contact that is itself a number.
+  const digits = inquiryWhatsAppNumber(inquiry)
   const whatsAppUrl = digits ? `https://wa.me/${digits}` : null
+  const whatsAppRow = whatsAppNumber(inquiry.phone) ? 'Phone' : 'Contact'
   const hasPhoto = Boolean(inquiry.reference_image_path)
   const received = formatTime(inquiry.created_at)
 
@@ -52,6 +54,7 @@ export function buildInquiryEmail(inquiry) {
     ['Type', typeLabel],
     ['Name', inquiry.name],
     ['Contact', inquiry.contact],
+    ['Phone', inquiry.phone],
     ['Service', inquiry.service_name],
     ['Room type', inquiry.room_type],
     ['Budget', inquiry.budget_range],
@@ -75,7 +78,7 @@ export function buildInquiryEmail(inquiry) {
   const label = 'padding:8px 16px 8px 0;border-top:1px solid #e7d6c0;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#8a7466;vertical-align:top;white-space:nowrap;'
   const link = 'color:#b86f4d;font-weight:600;'
   const htmlRows = rows.map(([name, value]) => {
-    const shown = name === 'Contact' && whatsAppUrl
+    const shown = name === whatsAppRow && whatsAppUrl
       ? `${escapeHtml(value)}<br><a href="${escapeHtml(whatsAppUrl)}" style="${link}">Chat on WhatsApp</a>`
       : escapeHtml(value)
     return `<tr><td style="${label}">${escapeHtml(name)}</td><td style="${cell}">${shown}</td></tr>`

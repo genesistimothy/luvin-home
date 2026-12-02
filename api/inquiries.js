@@ -13,6 +13,7 @@ export function validateInquiry(body) {
   const type = ['service', 'contact'].includes(body.type) ? body.type : 'contact'
   const name = string(body.name, 120)
   const contact = string(body.contact, 160)
+  const phone = string(body.phone, 40)
   const message = string(body.message, 1500)
   const roomType = string(body.roomType, 60)
   const budgetRange = string(body.budgetRange, 60)
@@ -28,6 +29,8 @@ export function validateInquiry(body) {
   if (!contact || !(EMAIL_RE.test(contact) || PHONE_RE.test(normalizedContact))) {
     errors.push('Contact must be a valid email or phone number.')
   }
+  // Same separators the form accepts: spaces, dashes, dots and parentheses.
+  if (phone && !PHONE_RE.test(phone.replace(/[\s().-]/g, ''))) errors.push('Phone number must be valid.')
   if (type === 'service' && !serviceSlug) errors.push('Invalid service.')
   if (referenceImagePath && !IMAGE_PATH_RE.test(referenceImagePath)) errors.push('Invalid reference image.')
   if (errors.length) return { errors }
@@ -42,6 +45,9 @@ export function validateInquiry(body) {
     service_name: serviceName || null,
     service_slug: serviceSlug || null,
     reference_image_path: referenceImagePath || null,
+    // Only sent when there is one, so a form without a phone number keeps working even if the
+    // `phone` column has not been added to the database yet.
+    ...(phone ? { phone } : {}),
   }
   return { inquiry }
 }
