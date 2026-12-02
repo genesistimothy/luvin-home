@@ -8,7 +8,8 @@ import {homepageEditorView, validateHomepageInput} from '../api/_lib/homepage.js
 import {SESSION_COOKIE, signValue} from '../api/_lib/session.js'
 import {askMessage} from '../src/lib/ask.js'
 import {products} from '../src/data/products.js'
-import {findSegment, heroDescription, mission, segmentContactMessage, segments, splitInitial, splitMissionLine, vision} from '../src/data/homeCopy.js'
+import {formatDeliveryArea, formatHours, formatWhatsAppDisplay} from '../src/config/contact.js'
+import {applyPrefill, findSegment, heroDescription, mission, segmentContactMessage, segments, splitEmphasis, splitInitial, splitMissionLine, vision} from '../src/data/homeCopy.js'
 
 Object.assign(process.env, {
   ADMIN_SESSION_SECRET: 'test-secret-that-is-longer-than-thirty-two-characters',
@@ -238,6 +239,40 @@ test('mission lines split into a gold letter, a bold phrase and a muted descript
   assert.deepEqual(splitMissionLine('Just a phrase'), {letter: 'J', lead: 'Just a phrase', description: ''})
   assert.equal(splitMissionLine('Alpha – beta').description, 'beta')
   assert.deepEqual(splitMissionLine(''), {letter: '', lead: '', description: ''})
+})
+
+test('headline emphasis, contact prefill and contact detail formatting', () => {
+  assert.deepEqual(splitEmphasis('Bring Out the Best in Every Space.', 'Every Space.'), {before: 'Bring Out the Best in ', emphasis: 'Every Space.', after: ''})
+  assert.deepEqual(splitEmphasis('bring out the best in every space.', 'Every Space.'), {before: 'bring out the best in ', emphasis: 'every space.', after: ''})
+  assert.deepEqual(splitEmphasis('A different headline', 'Every Space.'), {before: 'A different headline', emphasis: '', after: ''})
+  assert.deepEqual(splitEmphasis(undefined, 'x'), {before: '', emphasis: '', after: ''})
+
+  const villa = segmentContactMessage(findSegment('villa'))
+  const office = segmentContactMessage(findSegment('office'))
+  assert.equal(applyPrefill('', '', villa), villa, 'an empty box is filled')
+  assert.equal(applyPrefill(villa, villa, office), office, 'the previous prefill is swapped')
+  assert.equal(applyPrefill('I need a sofa', villa, office), 'I need a sofa', 'typed text is never overwritten')
+  assert.equal(applyPrefill('  ', '', villa), villa)
+  assert.equal(applyPrefill(villa, villa, ''), '', 'deselecting a chip clears its own prefill')
+
+  assert.equal(formatWhatsAppDisplay('6282298887298'), '+62 822-9888-7298')
+  assert.equal(formatWhatsAppDisplay('14155550132'), '+14155550132')
+  assert.equal(formatWhatsAppDisplay(''), '')
+  assert.equal(formatHours('08.00 - 17.00'), '08.00 – 17.00')
+  assert.equal(formatHours(null), '')
+  assert.equal(formatDeliveryArea('Indonesia'), 'Across Indonesia')
+  assert.equal(formatDeliveryArea('Jakarta only'), 'Jakarta only')
+})
+
+test('the design tokens and fonts are in place for public pages', () => {
+  const tailwind = readFileSync(new URL('../tailwind.config.js', import.meta.url), 'utf8')
+  for (const token of ['#F7F1E8', '#EFE5D6', '#2B1F18', '#B08D5F', '#7A5B34', '#DCCBB4', '#C9A97A', '#CBB9A3', '#F3EBDD', '#FFFCF7']) assert.ok(tailwind.includes(token), token)
+  assert.match(tailwind, /display: \["Cormorant Garamond"/)
+  assert.match(tailwind, /sans: \["Jost"/)
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
+  assert.match(html, /family=Cormorant\+Garamond/)
+  assert.match(html, /family=Jost/)
+  assert.ok(!html.includes('Playfair'), 'Playfair Display is gone')
 })
 
 test('wishlist, compare, projects and blog are hidden by switches, and their routes remain', () => {

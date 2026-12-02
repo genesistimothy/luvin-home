@@ -49,6 +49,30 @@ export function splitMissionLine(line) {
   return { letter: lead.slice(0, 1), lead, description: rest.join(" — ") };
 }
 
+/**
+ * Splits a headline around an emphasised phrase ("Bring Out the Best in" + "Every Space." + ""), matched
+ * case-insensitively. No match means no emphasis.
+ */
+export function splitEmphasis(text, phrase) {
+  const value = String(text ?? "");
+  const index = phrase ? value.toLowerCase().indexOf(String(phrase).toLowerCase()) : -1;
+  if (index < 0) return { before: value, emphasis: "", after: "" };
+  return { before: value.slice(0, index), emphasis: value.slice(index, index + phrase.length), after: value.slice(index + phrase.length) };
+}
+
+/**
+ * The message box on /contact. A chip fills it with the segment's text, and a different chip swaps it, but
+ * anything the visitor typed themselves is never overwritten.
+ * @param {string} current what is in the box now
+ * @param {string} previousPrefill the text the last chip put there ("" if none)
+ * @param {string} nextPrefill the text the newly chosen chip would put there
+ */
+export function applyPrefill(current, previousPrefill, nextPrefill) {
+  const typed = String(current ?? "");
+  if (typed.trim() === "" || typed === previousPrefill) return nextPrefill;
+  return typed;
+}
+
 /** First letter and the rest of an acrostic line, so the initial can be set large. */
 export function splitInitial(line) {
   const text = String(line ?? "").trim();
