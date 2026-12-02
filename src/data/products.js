@@ -16,6 +16,7 @@ export const collections = [
 export const products = [
   {
     name: "Alder Sofa Bed",
+    slug: "alder-sofa-bed",
     category: "Sofa Bed Collection",
     colors: ["Olive Moss", "Burnt Terracotta", "Stone Grey"],
     dimensions: "116 x 186 x 28 cm",
@@ -29,6 +30,7 @@ export const products = [
   },
   {
     name: "Arlo Armchair",
+    slug: "sierra-woven-sofa-armchair",
     category: "Sofa Collection",
     colors: ["Sand Beige"],
     dimensions: "124 x 85 x 70 cm",
@@ -43,6 +45,7 @@ export const products = [
   },
   {
     name: "Arlo Sofa Leather 3-Seater",
+    slug: "sierra-woven-sofa-3-seater",
     category: "Sofa Collection",
     colors: ["Sand Beige"],
     dimensions: "224 x 85 x 70 cm",
@@ -57,6 +60,7 @@ export const products = [
   },
   {
     name: "Elora Dining Set",
+    slug: "aurelia-131-dining-set",
     category: "Dining Collection",
     colors: ["Carrara White Marble table top", "Chair color options"],
     dimensions: "Table 131 x 71 x 75 cm | Chair 71 x 43 x 55 cm",
@@ -75,6 +79,7 @@ export const products = [
   },
   {
     name: "Elora Dining Chair",
+    slug: "arden-dining-chair",
     category: "Dining Collection",
     colors: ["Terracotta"],
     dimensions: "71 x 43 x 55 cm",
@@ -88,6 +93,7 @@ export const products = [
   },
   {
     name: "Elora Dining Table",
+    slug: "aurelia-131-sintered-stone-dining-table",
     category: "Dining Collection",
     colors: ["Carrara White Marble"],
     dimensions: "131 x 71 x 75 cm",

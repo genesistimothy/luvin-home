@@ -196,6 +196,15 @@ test('the new copy is in the fallback and no fallback product carries a price', 
   assert.match(source, /brandPromise: 'Elegant living, made comfy'/)
   assert.deepEqual(products.map((product) => product.name), ['Alder Sofa Bed', 'Arlo Armchair', 'Arlo Sofa Leather 3-Seater', 'Elora Dining Set', 'Elora Dining Chair', 'Elora Dining Table'])
   for (const product of products) assert.equal('price' in product, false, product.name)
+  // slugs never change with a rename: the fallback keeps the live URLs
+  assert.deepEqual(products.map((product) => product.slug), [
+    'alder-sofa-bed',
+    'sierra-woven-sofa-armchair',
+    'sierra-woven-sofa-3-seater',
+    'aurelia-131-dining-set',
+    'arden-dining-chair',
+    'aurelia-131-sintered-stone-dining-table',
+  ])
 })
 
 test('Ask on WhatsApp: the product name, the product message, and the chosen colour', () => {
