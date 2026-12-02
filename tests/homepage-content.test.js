@@ -390,6 +390,8 @@ test('editorial rhythm: one section padding, no scroll-snap, slow staggered reve
   assert.match(home, /min-h-\[calc\(100svh-var\(--header-h\)\)\]/, 'the hero is one full screen below the header')
   assert.match(home, /min-h-\[80svh\]/, 'the vision is a calm 80svh moment')
   assert.match(home, /heroStyle === "fullbleed"/)
+  // A landscape photo in a tall arch is scaled to the frame's height, so it needs ~860px of width, not the frame's 416px.
+  assert.match(home, /sizes="\(min-width: 1024px\) 860px, 170vw"/, 'the arch hero asks for a sharp enough file')
 
   const chat = readFileSync(new URL('../src/components/FloatingWhatsApp.jsx', import.meta.url), 'utf8')
   assert.match(chat, /lg:hidden/, 'the chat bar is for phones and tablets only')
