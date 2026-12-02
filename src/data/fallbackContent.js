@@ -4,13 +4,13 @@ import {
   products,
 } from './products'
 import {INSTAGRAM_LINK, WHATSAPP_NUMBER} from '../config/contact'
-import {mission, segments, vision} from './homeCopy'
+import {heroDescription, mission, segments, vision} from './homeCopy'
 
 export const fallbackContent = {
   homepage: {
     heroEyebrow: 'Elegant living, made comfy',
     heroTitle: 'Bring Out the Best in Every Space.',
-    heroDescription: 'We create timeless, comfortable pieces for the rooms where life unfolds—and the homes people love coming back to.',
+    heroDescription,
     heroImage: {url: '/hero-living-room.jpg', altText: 'Warm modern living room with Luvin Home furniture'},
     heroPrimaryCtaLabel: 'Explore the Collection',
     heroPrimaryCtaTarget: '/products',
@@ -35,7 +35,7 @@ export const fallbackContent = {
     instagramUsername: '@luvinhome.id',
     footerText: 'Creating homes people love coming back to.',
     seoDefaultTitle: 'Luvin Home | Bring Out the Best in Every Space',
-    seoDefaultDescription: 'Discover timeless, comfortable furniture designed for the rooms where life unfolds.',
+    seoDefaultDescription: heroDescription,
   },
   collections,
   products,

@@ -3,15 +3,19 @@
  * (edited in /admin/content); these are used when the row has no value or the CMS is unreachable.
  */
 
-// TEMPORARY: the vision and mission wording is being replaced by the owner's approved copy
-// (the mission becomes the LUVIN acrostic). These are the previous texts, kept until then.
-export const vision =
-  "To become the quiet, lasting presence in every home we help shape — furniture that feels less like a purchase, and more like it always belonged.";
+// The owner's approved copy (2026-12). The hero subheadline is also the default SEO description.
+export const heroDescription =
+  "Furniture, decor, and interior projects for every space, from homes and villas to apartments and offices. Elegant to look at, comfortable to live in.";
 
+export const vision = "To be the partner that brings out the best in every space.";
+
+/** An acrostic: the first letters of the lines spell LUVIN. */
 export const mission = [
-  "Choosing honest materials and considered proportions over passing trends.",
-  "Guiding every step, from first conversation to the moment a piece settles into your space.",
-  "Designing pieces meant to be lived with for years, not seasons.",
+  "Listen first — Understand every client's needs, space, and lifestyle.",
+  "Unite everything — Bring products, design, and projects together in one place.",
+  "Value quality — Choose trusted materials and craftsmanship that last.",
+  "Inspire every space — Create solutions for homes, apartments, villas, and offices.",
+  "Nurture comfort — Make elegance feel easy, every single day.",
 ];
 
 /** Space types shown on the homepage. `key` is stable; it is what /contact?segment= carries. */

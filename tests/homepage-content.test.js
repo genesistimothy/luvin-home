@@ -8,7 +8,7 @@ import {homepageEditorView, validateHomepageInput} from '../api/_lib/homepage.js
 import {SESSION_COOKIE, signValue} from '../api/_lib/session.js'
 import {askMessage} from '../src/lib/ask.js'
 import {products} from '../src/data/products.js'
-import {findSegment, segmentContactMessage, segments, splitInitial} from '../src/data/homeCopy.js'
+import {findSegment, heroDescription, mission, segmentContactMessage, segments, splitInitial, vision} from '../src/data/homeCopy.js'
 
 Object.assign(process.env, {
   ADMIN_SESSION_SECRET: 'test-secret-that-is-longer-than-thirty-two-characters',
@@ -205,6 +205,26 @@ test('the new copy is in the fallback and no fallback product carries a price', 
     'arden-dining-chair',
     'aurelia-131-sintered-stone-dining-table',
   ])
+})
+
+test("the owner's final copy is used exactly: subheadline, vision, LUVIN acrostic, SEO description", () => {
+  assert.equal(heroDescription, 'Furniture, decor, and interior projects for every space, from homes and villas to apartments and offices. Elegant to look at, comfortable to live in.')
+  assert.equal(vision, 'To be the partner that brings out the best in every space.')
+  assert.deepEqual(mission, [
+    "Listen first — Understand every client's needs, space, and lifestyle.",
+    'Unite everything — Bring products, design, and projects together in one place.',
+    'Value quality — Choose trusted materials and craftsmanship that last.',
+    'Inspire every space — Create solutions for homes, apartments, villas, and offices.',
+    'Nurture comfort — Make elegance feel easy, every single day.',
+  ])
+  assert.equal(mission.map((line) => splitInitial(line).initial).join(''), 'LUVIN')
+
+  // the default SEO description is the subheadline, in the fallback and in index.html
+  const fallback = readFileSync(new URL('../src/data/fallbackContent.js', import.meta.url), 'utf8')
+  assert.match(fallback, /heroDescription,/)
+  assert.match(fallback, /seoDefaultDescription: heroDescription,/)
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
+  assert.equal(html.split(`content="${heroDescription}"`).length - 1, 2, 'description and og:description')
 })
 
 test('Ask on WhatsApp: the product name, the product message, and the chosen colour', () => {

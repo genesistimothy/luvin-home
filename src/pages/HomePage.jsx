@@ -156,14 +156,13 @@ function ValuesSection({ vision, mission }) {
               {mission.map((line, index) => {
                 const { initial, rest } = splitInitial(line);
                 return (
-                  <li key={`${index}-${line}`} className="flex items-baseline gap-1 leading-7 text-cocoa/[0.78]">
-                    <span className="font-display text-[2.6rem] font-semibold leading-none text-gold" aria-hidden="true">
+                  <li key={`${index}-${line}`} className="flow-root leading-7 text-cocoa/[0.78]">
+                    {/* A drop-cap initial: it sits flush against the rest of the word and the lines wrap beside it. */}
+                    <span className="float-left mr-1 pt-1 font-display text-[3.3rem] font-semibold leading-[0.8] text-gold" aria-hidden="true">
                       {initial}
                     </span>
-                    <span>
-                      <span className="sr-only">{initial}</span>
-                      {rest}
-                    </span>
+                    <span className="sr-only">{initial}</span>
+                    {rest}
                   </li>
                 );
               })}
