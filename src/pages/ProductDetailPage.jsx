@@ -185,9 +185,10 @@ export default function ProductDetailPage() {
   const erp = erpStockInfo(product);
   const variants = erpVariants(product);
   const showColours = hasColourLabels(product);
-  // The colour chosen in the chips (default: the first one in stock) is carried into the WhatsApp message.
+  // The colour chosen in the chips is carried into the WhatsApp message. Until one is chosen, the colour of the photo
+  // on show counts (so the chip matches the photo), else the first colour in stock.
   const selectedVariant = showColours
-    ? variants.find((variant) => variant.sku === selectedSku) || variants.find((variant) => variant.available && variant.colour?.trim()) || variants.find((variant) => variant.colour?.trim())
+    ? variants.find((variant) => variant.sku === selectedSku) || variantForImage(product, images[activeImage]) || variants.find((variant) => variant.available && variant.colour?.trim()) || variants.find((variant) => variant.colour?.trim())
     : null;
   const isUnavailable = erp.hasVariants
     ? erp.allSoldOut
