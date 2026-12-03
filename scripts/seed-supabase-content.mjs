@@ -1,3 +1,8 @@
+// REFUSES TO RUN (2026-12-03). This one-off Sanity -> Supabase import is finished; running it again would overwrite the live
+// Supabase content with the old Sanity content. Kept only as a record of how the migration was done.
+console.error('cms:seed is retired: it would overwrite the live content with old Sanity content. Nothing was changed.')
+process.exit(1)
+
 import {serviceLinks} from '../src/data/services.js'
 import {uploadPublicImage} from '../api/_lib/contentImages.js'
 
