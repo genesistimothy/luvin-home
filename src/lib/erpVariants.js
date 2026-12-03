@@ -17,6 +17,26 @@ export function hasColourLabels(product) {
   return erpVariants(product).some((variant) => String(variant.colour ?? "").trim() !== "");
 }
 
+const colourKey = (value) => String(value ?? "").trim().toLowerCase();
+
+/**
+ * The colour variant a photo shows, from an explicit `colour` stored on the image that names one of the
+ * product's colours (same label, ignoring case). Nothing is guessed from file names or alt text: a photo
+ * without a matching `colour` belongs to no colour. Returns the variant or null.
+ */
+export function variantForImage(product, image) {
+  const wanted = colourKey(image?.colour);
+  if (!wanted) return null;
+  return erpVariants(product).find((variant) => colourKey(variant.colour) === wanted) || null;
+}
+
+/** Index of the first photo that shows this colour, or -1 when none is marked with it. */
+export function imageIndexForVariant(product, images, variant) {
+  const wanted = colourKey(variant?.colour);
+  if (!wanted) return -1;
+  return images.findIndex((image) => colourKey(image?.colour) === wanted);
+}
+
 /**
  * Card/detail display facts for a product with ERP variants.
  * - allSoldOut: every colour is out of stock, so the product shows "Out of stock"

@@ -1,16 +1,24 @@
 import { useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
-import { ArrowRight, Check, Heart, MessageCircle, Scale } from "lucide-react";
+import { Check, Heart, Scale } from "lucide-react";
 import ProductVisualPlaceholder from "./ProductVisualPlaceholder";
 import { askMessage } from "../lib/ask";
 import { createWhatsAppLink } from "../config/contact";
 import { SHOW_WISHLIST_COMPARE } from "../config/features";
-import { erpStockInfo } from "../lib/erpVariants";
+import { erpStockInfo, erpVariants, hasColourLabels } from "../lib/erpVariants";
 import { productSlug } from "../lib/slug";
 import { cmsImageUrl, cmsImageSrcSet } from "../lib/cmsImage";
+import { step } from "../hooks/useScrollReveal";
 import { useSavedProducts } from "../context/SavedProductsContext";
 
-export default function CatalogProductCard({ product }) {
+const MAX_CHIPS = 4;
+
+/**
+ * A product in a list: a large arch photo, the name in Cormorant, the colours as quiet chips and one calm action.
+ * No price. The photo and the name both open the product page.
+ * @param {{product: any, index?: number}} props
+ */
+export default function CatalogProductCard({ product, index = 0 }) {
   const { siteSettings } = /** @type {any} */ (useOutletContext() || {});
   const erp = erpStockInfo(product);
   const isUnavailable = erp.hasVariants
@@ -26,34 +34,31 @@ export default function CatalogProductCard({ product }) {
   const wishlisted = isWishlisted(slug);
   const compared = isCompared(slug);
   const compareDisabled = !compared && compareFull;
+  const colours = hasColourLabels(product) ? erpVariants(product).filter((variant) => variant.colour?.trim()) : [];
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-[1.5rem] border border-oat/[0.55] bg-cream shadow-[0_20px_60px_rgba(62,44,35,0.07)] transition-[transform,border-color] duration-200 ease-[var(--ease-premium)] motion-safe:hover:-translate-y-1.5 hover:border-clay/30">
+    <article className="fade-up group flex h-full flex-col" style={step(index % 3)}>
       <div className="relative">
-        {hasImage ? (
-          <div className="relative aspect-[16/10] overflow-hidden bg-oat">
-            <img
-              src={cmsImageUrl(product.mainImage, { width: 900 }) || product.mainImageUrl}
-              srcSet={cmsImageSrcSet(product.mainImage, [450, 900, 1350])}
-              sizes="(min-width: 1280px) 30vw, (min-width: 640px) 45vw, 100vw"
-              alt={product.mainImage?.altText || name}
-              loading="lazy"
-              decoding="async"
-              onError={() => setFailedImageUrl(product.mainImageUrl)}
-              className="media-zoom h-full w-full object-cover"
-            />
-            {product.category && (
-              <div
-                title={product.category}
-                className="absolute left-5 top-5 max-w-[calc(100%-4.5rem)] truncate rounded-full border border-white/40 bg-cream/[0.85] px-3.5 py-1.5 text-[0.68rem] font-bold uppercase tracking-[0.08em] text-cocoa backdrop-blur-md"
-              >
-                {product.category}
-              </div>
-            )}
-          </div>
-        ) : (
-          <ProductVisualPlaceholder category={product.category} />
-        )}
+        <Link to={`/products/${slug}`} aria-label={name} tabIndex={-1} className="block">
+          {hasImage ? (
+            <div className="arch-soft relative aspect-[10/9] overflow-hidden border border-oat/80 bg-linen transition-colors duration-700 group-hover:border-clay">
+              <img
+                src={cmsImageUrl(product.mainImage, { width: 900 }) || product.mainImageUrl}
+                srcSet={cmsImageSrcSet(product.mainImage, [450, 900, 1350])}
+                sizes="(min-width: 1024px) 380px, (min-width: 640px) 45vw, 90vw"
+                alt={product.mainImage?.altText || name}
+                loading="lazy"
+                decoding="async"
+                onError={() => setFailedImageUrl(product.mainImageUrl)}
+                className="media-zoom h-full w-full object-cover"
+              />
+            </div>
+          ) : (
+            <div className="arch-soft relative aspect-[10/9] overflow-hidden border border-oat/80">
+              <ProductVisualPlaceholder category={product.category} fill />
+            </div>
+          )}
+        </Link>
         {SHOW_WISHLIST_COMPARE && (
           <button
             type="button"
@@ -66,37 +71,49 @@ export default function CatalogProductCard({ product }) {
           </button>
         )}
       </div>
-      <div className="flex flex-1 flex-col p-6">
+
+      <div className="flex flex-1 flex-col pt-5">
+        {product.category && <p className="eyebrow !text-[0.68rem]">{product.category}</p>}
         <h3
           title={name}
-          className="line-clamp-2 overflow-hidden font-display text-xl leading-tight tracking-[-0.02em] text-cocoa [overflow-wrap:anywhere]"
+          className="mt-1.5 line-clamp-2 overflow-hidden font-display text-[1.6rem] font-medium leading-[1.08] text-cocoa [overflow-wrap:anywhere]"
         >
-          {name}
+          <Link to={`/products/${slug}`} className="transition-colors duration-300 hover:text-clay-strong">
+            {name}
+          </Link>
         </h3>
-        {product.dimensions && (
-          <p className="mt-1.5 break-words text-sm text-cocoa/70">{product.dimensions}</p>
+
+        {colours.length > 0 && (
+          <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Colours">
+            {colours.slice(0, MAX_CHIPS).map((variant) => (
+              <li
+                key={variant.sku}
+                className={`rounded-full border border-oat px-2.5 py-0.5 text-[0.7rem] tracking-[0.04em] ${variant.available ? "text-umber" : "text-umber/50"}`}
+              >
+                {variant.colour}
+              </li>
+            ))}
+            {colours.length > MAX_CHIPS && (
+              <li className="px-1 py-1 text-[0.72rem] text-umber">+{colours.length - MAX_CHIPS}</li>
+            )}
+          </ul>
         )}
+
         {(isUnavailable || isComingSoon) && (
-          <p className="mt-2 text-xs font-semibold text-clay-strong">
+          <p className="mt-3 text-[0.72rem] font-medium uppercase tracking-[0.18em] text-clay-strong">
             {isComingSoon ? "Coming soon" : "Out of stock"}
           </p>
         )}
-        <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-3 pt-6">
-          <a
-            href={askLink}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="premium-button inline-flex min-w-0 items-center gap-1.5 bg-cocoa px-4 py-2.5 text-xs font-semibold text-cream hover:bg-clay"
-          >
-            <MessageCircle size={14} aria-hidden="true" /> Ask on WhatsApp
-          </a>
-          <Link
-            to={`/products/${slug}`}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-cocoa/25 px-4 py-2.5 text-xs font-semibold text-cocoa transition hover:border-clay/40 hover:text-clay-strong"
-          >
-            Detail <ArrowRight size={14} aria-hidden="true" />
-          </Link>
-        </div>
+
+        <a
+          href={askLink}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-auto inline-flex w-fit items-center border-b border-transparent pt-4 text-[0.7rem] font-medium uppercase tracking-[0.16em] text-umber transition-colors duration-200 hover:border-clay hover:text-clay-strong"
+        >
+          Ask on WhatsApp
+        </a>
+
         {SHOW_WISHLIST_COMPARE && (
           <button
             type="button"
