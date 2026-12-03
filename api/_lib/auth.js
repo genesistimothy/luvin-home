@@ -6,9 +6,9 @@ import {isSessionRevoked} from './revocations.js'
  * Gate for every admin route.
  *
  * The session is a signed cookie, so a token copied before logout stays
- * cryptographically valid. Logout therefore records the token's jti in Sanity
+ * cryptographically valid. Logout therefore records the token's jti in Supabase
  * and this gate checks it on every request. A failed revocation lookup is a
- * 503, not a pass: admin routes need Sanity anyway, so failing open would
+ * 503, not a pass: admin routes need Supabase anyway, so failing open would
  * trade a real revocation for an outage that breaks the route regardless.
  *
  * @param {import('node:http').IncomingMessage} req

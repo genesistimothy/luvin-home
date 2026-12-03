@@ -3,10 +3,11 @@ import {createHash, timingSafeEqual} from 'node:crypto'
 /**
  * ERP -> website product sync: pure helpers. No I/O here.
  *
- * The ERP owns: name, SKUs, colours (per-SKU variants), prices, availability.
+ * The ERP owns: name, SKUs, colours (per-SKU variants), availability. It still sends prices; they are checked
+ * when present and then dropped, because the website shows and stores no prices.
  * The website owns: photos, descriptions, categories, slugs, marketing content.
  * ERP data lives in the product row's `data.erp`; the legacy product fields
- * (name, sku, price, stockStatus, colors) are derived from it so the rest of
+ * (name, stockStatus, colors) are derived from it so the rest of
  * the site keeps working.
  */
 
@@ -116,11 +117,11 @@ export function validateErpPayload(body) {
 
 /**
  * The ERP-owned fields of a product row, derived from the payload.
- * `colors`, `price` and `stockStatus` are the legacy fields the site already
+ * `colors` and `stockStatus` are the legacy fields the site already
  * reads; `erp` is the source of truth. `data.sku` is the website's own product
  * code (LUV-001 ...) and is never derived or written by the sync: the
  * per-colour ERP SKUs live only in `erp.variants`.
- * @param {{erpProdukId: string, name: string, variants: Array<{sku: string, colour: string, price: number, available: boolean}>}} product
+ * @param {{erpProdukId: string, name: string, variants: Array<{sku: string, colour: string, price?: number, available: boolean}>}} product
  * @param {string} syncedAt ISO timestamp
  */
 export function deriveErpFields(product, syncedAt) {
@@ -137,7 +138,7 @@ export function deriveErpFields(product, syncedAt) {
 
 // Variants are compared field by field, never as JSON text: Postgres jsonb stores object keys in its
 // own order (shorter first, then alphabetical), so the same variant reads back as
-// {sku, price, colour, available} although the sync writes {sku, colour, price, available}.
+// {sku, available, colour} although the sync writes {sku, colour, available}.
 const variantFields = (variant) => [variant?.sku, variant?.colour, variant?.available]
 
 // The site shows no prices. Rows written before that still carry them; they count as a difference so

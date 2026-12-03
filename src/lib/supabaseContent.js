@@ -2,8 +2,8 @@ const url = import.meta.env.VITE_SUPABASE_URL
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY
 const headers = { apikey: key, Authorization: `Bearer ${key}` }
 
-export const supabaseContentEnabled =
-  import.meta.env.VITE_CONTENT_SOURCE === 'supabase' && Boolean(url && key)
+// Supabase is the only content source. Without the public URL and key the site shows its built-in fallback content.
+export const supabaseContentEnabled = Boolean(url && key)
 
 /**
  * Public content is readable with the anon key. RLS returns published rows only.

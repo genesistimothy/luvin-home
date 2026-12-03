@@ -7,7 +7,7 @@ import { createWhatsAppLink } from "../config/contact";
 import { SHOW_WISHLIST_COMPARE } from "../config/features";
 import { erpStockInfo } from "../lib/erpVariants";
 import { productSlug } from "../lib/slug";
-import { sanityImageUrl, sanityImageSrcSet } from "../lib/sanityImage";
+import { cmsImageUrl, cmsImageSrcSet } from "../lib/cmsImage";
 import { useSavedProducts } from "../context/SavedProductsContext";
 
 export default function CatalogProductCard({ product }) {
@@ -33,8 +33,8 @@ export default function CatalogProductCard({ product }) {
         {hasImage ? (
           <div className="relative aspect-[16/10] overflow-hidden bg-oat">
             <img
-              src={sanityImageUrl(product.mainImage, { width: 900 }) || product.mainImageUrl}
-              srcSet={sanityImageSrcSet(product.mainImage, [450, 900, 1350])}
+              src={cmsImageUrl(product.mainImage, { width: 900 }) || product.mainImageUrl}
+              srcSet={cmsImageSrcSet(product.mainImage, [450, 900, 1350])}
               sizes="(min-width: 1280px) 30vw, (min-width: 640px) 45vw, 100vw"
               alt={product.mainImage?.altText || name}
               loading="lazy"

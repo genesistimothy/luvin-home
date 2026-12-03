@@ -5,7 +5,6 @@ import test from 'node:test'
 import {fileURLToPath} from 'node:url'
 import dashboard from '../api/admin/dashboard.js'
 import {homepageEditorView, overlayPercent, validateHomepageInput} from '../api/_lib/homepage.js'
-import {dropRetired, RETIRED_COPY} from '../src/data/retiredCopy.js'
 import {SESSION_COOKIE, signValue} from '../api/_lib/session.js'
 import {askMessage} from '../src/lib/ask.js'
 import {products} from '../src/data/products.js'
@@ -265,55 +264,16 @@ test('headline emphasis, contact prefill and contact detail formatting', () => {
   assert.equal(formatDeliveryArea('Jakarta only'), 'Jakarta only')
 })
 
-test('the final hero copy wins over every retired source: Sanity/Supabase rows, caches, editor defaults', () => {
-  const current = {
-    heroEyebrow: 'Elegant living, made comfy', heroTitle: 'Bring Out the Best in Every Space.', heroDescription,
-    vision, mission, segments,
-  }
-  // A row (or an old cached copy) carrying the retired hero copy
-  const old = {
-    heroEyebrow: 'Thoughtful furniture for the life within',
-    heroTitle: 'Every Space Tells a Story.',
-    heroDescription: 'We create timeless, comfortable pieces for the rooms where life unfolds—and the homes people love coming back to.',
-    vision: 'To become the quiet, lasting presence in every home we help shape — furniture that feels less like a purchase, and more like it always belonged.',
-    mission: ['Choosing honest materials and considered proportions over passing trends.', 'x', 'y'],
-    heroImage: {url: 'https://x.supabase.co/keep.webp'},
-  }
-  const fixed = dropRetired(old, RETIRED_COPY.homepage, current)
-  for (const key of ['heroEyebrow', 'heroTitle', 'heroDescription', 'vision', 'mission']) assert.deepEqual(fixed[key], current[key], key)
-  assert.deepEqual(fixed.heroImage, old.heroImage, 'everything else is kept')
-  // the owner's own wording is never touched
-  const own = {heroTitle: 'Our own headline', heroEyebrow: 'Our badge', mission: ['Custom line']}
-  assert.deepEqual(dropRetired(own, RETIRED_COPY.homepage, current), own)
-  // settings
-  const settings = dropRetired(
-    {brandPromise: 'Stories of Living', seoDefaultTitle: 'Luvin Home — Thoughtful Furniture for Everyday Living', seoDefaultDescription: 'Discover timeless, comfortable furniture designed for the rooms where life unfolds.'},
-    RETIRED_COPY.siteSettings,
-    {brandPromise: 'Elegant living, made comfy', seoDefaultTitle: 'Luvin Home | Bring Out the Best in Every Space', seoDefaultDescription: heroDescription},
-  )
-  assert.deepEqual(settings, {brandPromise: 'Elegant living, made comfy', seoDefaultTitle: 'Luvin Home | Bring Out the Best in Every Space', seoDefaultDescription: heroDescription})
-
-  // every place that supplies the hero uses the final copy and the cache key was bumped
+test('the built-in fallback carries the final hero copy and the old hero line is gone', () => {
   const fallback = readFileSync(new URL('../src/data/fallbackContent.js', import.meta.url), 'utf8')
   assert.match(fallback, /heroEyebrow: 'Elegant living, made comfy'/)
-  assert.match(fallback, /heroTitle: 'Bring Out the Best in Every Space\.'/)
-  const cms = readFileSync(new URL('../src/hooks/useCmsContent.js', import.meta.url), 'utf8')
-  assert.match(cms, /luvin:cmsContent:v3/)
-  assert.match(cms, /withCurrentCopy/)
-  const editor = readFileSync(new URL('../src/admin/ContentPage.jsx', import.meta.url), 'utf8')
-  assert.match(editor, /dropRetired\(saved, RETIRED_COPY\.homepage, hero\)/)
+  assert.match(fallback, /heroTitle: 'Bring Out the Best in Every Space.'/)
   assert.ok(!readFileSync(new URL('../index.html', import.meta.url), 'utf8').includes('Every Space Tells a Story'))
 })
 
-test('a stored WhatsApp message that still names a retired product is replaced by the current name', () => {
-  assert.equal(
-    askMessage({name: 'Arlo Armchair', whatsAppMessage: 'Hello Luvin Home, I would like to know more about the Sierra Woven Sofa - Armchair.'}),
-    'Hello Luvin Home, I would like to ask about the Arlo Armchair.',
-  )
-  for (const stale of ['Aurelia 131 Dining Set', 'Arden Dining Chair', 'aurelia 131 sintered stone dining table']) {
-    assert.ok(!askMessage({name: 'Elora X', whatsAppMessage: `Hello, about the ${stale}.`}).includes(stale.split(' ')[0]))
-  }
+test('a stored WhatsApp message is used as written; without one the default sentence names the product', () => {
   assert.equal(askMessage({name: 'Elora Dining Set', whatsAppMessage: 'Hello Luvin Home, I would like to know more about the Elora Dining Set.'}), 'Hello Luvin Home, I would like to know more about the Elora Dining Set.')
+  assert.equal(askMessage({name: 'Arlo Armchair'}), 'Hello Luvin Home, I would like to ask about the Arlo Armchair.')
 })
 
 test('full-bleed overlay strength: 20-60 percent, default 40, in the editor, the server and the page', () => {

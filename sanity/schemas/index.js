@@ -9,7 +9,6 @@ import {siteSettings} from './siteSettings.js'
 import {service} from './service.js'
 import {project} from './project.js'
 import {article} from './article.js'
-import {inquiry} from './inquiry.js'
 import {sessionRevocation} from './sessionRevocation.js'
 
 export const schemaTypes = [
@@ -23,7 +22,6 @@ export const schemaTypes = [
   inspiredSpace,
   testimonial,
   faq,
-  inquiry,
   sessionRevocation,
   siteSettings,
 ]

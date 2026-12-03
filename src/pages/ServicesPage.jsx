@@ -1,12 +1,11 @@
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import Breadcrumb from "../components/Breadcrumb";
-import { useSanityQuery } from "../hooks/useSanityQuery";
-import { servicesQuery } from "../lib/queries";
+import { useContentQuery } from "../hooks/useContentQuery";
 import { mergeServiceContent } from "../data/services";
 
 export default function ServicesPage() {
-  const { data } = useSanityQuery(servicesQuery, {}, { type: "service" });
+  const { data } = useContentQuery({ type: "service" });
   const services = mergeServiceContent(data);
 
   return (

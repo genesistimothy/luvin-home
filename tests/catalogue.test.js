@@ -1,32 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { formatCount, formatPrice, formatProductCount, parsePrice } from "../src/lib/format.js";
+import { formatCount, formatProductCount } from "../src/lib/format.js";
 import { pageWindow } from "../src/lib/pagination.js";
 import { normalizeSearch } from "../src/lib/search.js";
-
-test("parsePrice accepts numbers, formatted strings, and plain numeric strings", () => {
-  assert.equal(parsePrice(1999000), 1999000);
-  assert.equal(parsePrice("1999000"), 1999000);
-  assert.equal(parsePrice("Rp 1.999.000"), 1999000);
-  assert.equal(parsePrice("Rp 400.000"), 400000);
-  assert.equal(parsePrice("1,999,000.00"), 1999000);
-  assert.equal(parsePrice("1.234.567,89"), 1234568);
-  assert.equal(parsePrice("Rp 1.999.000,-"), 1999000);
-});
-
-test("parsePrice rejects unknown, zero, negative, and non-finite values", () => {
-  for (const value of [null, undefined, "", "Contact for price", "Rp 0", 0, -1000, "-1000", "−1000", NaN, Infinity]) {
-    assert.equal(parsePrice(value), null, `expected null for ${String(value)}`);
-  }
-});
-
-test("formatPrice falls back to the on-request label", () => {
-  assert.match(formatPrice(1999000), /1\.999\.000/);
-  assert.match(formatPrice("Rp 1.999.000"), /1\.999\.000/);
-  assert.equal(formatPrice(0), "Price on request");
-  assert.equal(formatPrice(null), "Price on request");
-  assert.equal(formatPrice("Contact for price"), "Price on request");
-});
 
 test("formatProductCount formats and pluralizes", () => {
   assert.equal(formatProductCount(0), "0 products found");

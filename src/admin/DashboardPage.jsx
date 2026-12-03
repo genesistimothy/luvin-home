@@ -10,7 +10,7 @@ export function DashboardPage() {
   if (state.error) return <ErrorState message={state.error}/>
   const {data} = state
   return <div className="admin-page">
-    <div className="admin-page-heading"><div><p className="admin-eyebrow">OVERVIEW</p><h1>A calm view of the collection.</h1><p>Live editorial data from Sanity production.</p></div><AdminLink to="/admin/products/new" className="admin-primary-button"><Plus size={17}/> Add Product</AdminLink></div>
+    <div className="admin-page-heading"><div><p className="admin-eyebrow">OVERVIEW</p><h1>A calm view of the collection.</h1><p>Live data from the website database.</p></div><AdminLink to="/admin/products/new" className="admin-primary-button"><Plus size={17}/> Add Product</AdminLink></div>
     <div className="admin-card-grid">
       {[['Total products',data.totalProducts],['Active products',data.activeProducts],['Draft products',data.draftProducts],['Categories',data.totalCategories]].map(([label,value]) => <article className="admin-stat-card" key={label}><span>{label}</span><strong>{value}</strong></article>)}
     </div>

@@ -2,9 +2,8 @@ import { Link } from "react-router-dom";
 import { Newspaper } from "lucide-react";
 import Breadcrumb from "../components/Breadcrumb";
 import ContentError from "../components/ContentError";
-import { sanityImageUrl, sanityImageSrcSet } from "../lib/sanityImage";
-import { useSanityQuery } from "../hooks/useSanityQuery";
-import { articlesQuery } from "../lib/queries";
+import { cmsImageUrl, cmsImageSrcSet } from "../lib/cmsImage";
+import { useContentQuery } from "../hooks/useContentQuery";
 
 function formatDate(value) {
   if (!value) return "";
@@ -12,7 +11,7 @@ function formatDate(value) {
 }
 
 export default function BlogPage() {
-  const { data, loading, error, refetch } = useSanityQuery(articlesQuery, {}, { type: "article" });
+  const { data, loading, error, refetch } = useContentQuery({ type: "article" });
   const articles = data || [];
 
   return (
@@ -41,8 +40,8 @@ export default function BlogPage() {
                 <div className="aspect-[16/10] overflow-hidden bg-oat">
                   {article.coverImage?.image?.asset?.url ? (
                     <img
-                      src={sanityImageUrl(article.coverImage, { width: 720 })}
-                      srcSet={sanityImageSrcSet(article.coverImage, [480, 720, 1080])}
+                      src={cmsImageUrl(article.coverImage, { width: 720 })}
+                      srcSet={cmsImageSrcSet(article.coverImage, [480, 720, 1080])}
                       sizes="(min-width: 1280px) 30vw, (min-width: 640px) 45vw, 100vw"
                       alt={article.coverImage.altText || article.title}
                       loading="lazy"

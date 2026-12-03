@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import { ArrowRight, Briefcase, Building2, Home, Trees } from "lucide-react";
 import { heroOverlayValue, vision as defaultVision, mission as defaultMission, segments as defaultSegments, splitEmphasis, splitMissionLine } from "../data/homeCopy";
-import { sanityImageSrcSet } from "../lib/sanityImage";
+import { cmsImageSrcSet } from "../lib/cmsImage";
 
 function useScrollReveal(content) {
   useEffect(() => {
@@ -55,7 +55,7 @@ function Hero({ homepage }) {
   const { before, emphasis, after } = splitEmphasis(homepage.heroTitle, "Every Space.");
   const fullBleed = homepage.heroStyle === "fullbleed";
   const heroImage = homepage.heroImage?.url || "/hero-living-room.jpg";
-  const heroSrcSet = sanityImageSrcSet(homepage.heroImage, [800, 1200, 1600, 1920])
+  const heroSrcSet = cmsImageSrcSet(homepage.heroImage, [800, 1200, 1600, 1920])
     || "/hero/hero-800.jpg 800w, /hero/hero-1200.jpg 1200w, /hero-living-room.jpg 1694w";
   const heroAlt = homepage.heroImage?.altText || "Warm modern living room with Luvin Home furniture";
 

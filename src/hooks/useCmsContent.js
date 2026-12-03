@@ -1,35 +1,17 @@
 import {useEffect, useState} from 'react'
 import {fallbackContent} from '../data/fallbackContent'
-import {dropRetired, RETIRED_COPY} from '../data/retiredCopy'
-import {sanityClient} from '../lib/sanityClient'
-import {sanityImageUrl} from '../lib/sanityImage'
+import {cmsImageUrl} from '../lib/cmsImage'
 import {fetchSupabaseContent, supabaseContentEnabled} from '../lib/supabaseContent'
-import {cmsContentQuery} from '../lib/queries'
 
 const populated = (value) => Array.isArray(value) && value.length > 0
-// v3: older caches may hold the previous hero copy and tagline, so they are dropped (and anything
-// retired that is still in a cache or in the CMS is replaced by the current copy, see retiredCopy.js).
+// Bump the key when a cached copy must be dropped (v3: the hero copy changed in Dec 2026).
 const CMS_CACHE_KEY = 'luvin:cmsContent:v3'
-const COPY_KEYS = ['heroEyebrow', 'heroTitle', 'heroDescription', 'vision', 'mission', 'segments']
-
-const blank = (value) => value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0)
-
-/** The homepage and site settings with the current copy wherever the source is empty or holds retired copy. */
-function withCurrentCopy(homepage, siteSettings) {
-  const currentHomepage = {...homepage}
-  for (const key of COPY_KEYS) if (blank(currentHomepage[key])) currentHomepage[key] = fallbackContent.homepage[key]
-  return {
-    homepage: dropRetired(currentHomepage, RETIRED_COPY.homepage, fallbackContent.homepage),
-    siteSettings: dropRetired(siteSettings, RETIRED_COPY.siteSettings, fallbackContent.siteSettings),
-  }
-}
 
 function readCachedContent() {
   try {
     const raw = window.localStorage.getItem(CMS_CACHE_KEY)
     if (!raw) return null
-    const cached = JSON.parse(raw)
-    return {...cached, ...withCurrentCopy(cached.homepage || {}, cached.siteSettings || {})}
+    return JSON.parse(raw)
   } catch {
     return null
   }
@@ -45,31 +27,21 @@ function writeCachedContent(content) {
 
 function normalizeCms(data) {
   const homepage = {...fallbackContent.homepage, ...(data.homepage || {})}
-  if (data.homepage?.heroImage?.image) {
-    homepage.heroImage = {
-      ...data.homepage.heroImage,
-      url: sanityImageUrl(data.homepage.heroImage, {width: 1920, quality: 88}),
-    }
-  }
-
   const mergedSettings = {...fallbackContent.siteSettings, ...(data.siteSettings || {})}
   if (data.siteSettings?.openGraphImage) {
-    mergedSettings.openGraphImageUrl = sanityImageUrl(data.siteSettings.openGraphImage, {width: 1200, height: 630, quality: 88})
+    mergedSettings.openGraphImageUrl = cmsImageUrl(data.siteSettings.openGraphImage, {width: 1200})
   }
-  // A retired or empty value still stored in the CMS must never hide the current copy.
-  const current = withCurrentCopy(homepage, mergedSettings)
-
   return {
     ...fallbackContent,
-    homepage: current.homepage,
-    siteSettings: current.siteSettings,
+    homepage,
+    siteSettings: mergedSettings,
     collections: populated(data.collections) ? data.collections : fallbackContent.collections,
     products: populated(data.products)
       ? data.products.map((product) => ({
           ...product,
-          mainImageUrl: sanityImageUrl(product.mainImage, {width: 900}),
+          mainImageUrl: cmsImageUrl(product.mainImage, {width: 900}),
           galleryImageUrls: (product.galleryImages || []).map((galleryImage) => ({
-            url: sanityImageUrl(galleryImage, {width: 1400}),
+            url: cmsImageUrl(galleryImage, {width: 1400}),
             altText: galleryImage.altText,
           })),
         }))
@@ -104,22 +76,7 @@ export function useCmsContent() {
       }
     }
 
-    if (!sanityClient) return undefined
-
-    sanityClient
-      .fetch(cmsContentQuery, {}, {signal: controller.signal})
-      .then((data) => {
-        const normalized = normalizeCms(data || {})
-        setContent(normalized)
-        writeCachedContent(normalized)
-      })
-      .catch((error) => {
-        if (error?.name !== 'AbortError' && import.meta.env.DEV) {
-          console.info('Sanity content unavailable; using local fallback.')
-        }
-      })
-
-    return () => controller.abort()
+    return undefined
   }, [])
 
   return content

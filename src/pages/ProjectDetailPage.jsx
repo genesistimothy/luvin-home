@@ -3,9 +3,8 @@ import { Link, useParams } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import Breadcrumb from "../components/Breadcrumb";
 import CatalogProductCard from "../components/CatalogProductCard";
-import { useSanityQuery } from "../hooks/useSanityQuery";
-import { projectBySlugQuery } from "../lib/queries";
-import { sanityImageUrl } from "../lib/sanityImage";
+import { useContentQuery } from "../hooks/useContentQuery";
+import { cmsImageUrl } from "../lib/cmsImage";
 
 function ProjectImage({ image, className }) {
   if (!image?.image?.asset) return null;
@@ -14,13 +13,13 @@ function ProjectImage({ image, className }) {
 
 export default function ProjectDetailPage() {
   const { slug } = useParams();
-  const { data: project, loading } = useSanityQuery(projectBySlugQuery, { slug }, { type: "project", slug });
+  const { data: project, loading } = useContentQuery({ type: "project", slug });
 
   const relatedProducts = useMemo(
     () =>
       (project?.relatedProducts || []).map((product) => ({
         ...product,
-        mainImageUrl: sanityImageUrl(product.mainImage, { width: 900 }),
+        mainImageUrl: cmsImageUrl(product.mainImage, { width: 900 }),
       })),
     [project]
   );

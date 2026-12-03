@@ -1,5 +1,7 @@
 # Panduan CMS LUVIN HOME
 
+> **Outdated (2026-12-03):** the website no longer reads or writes Sanity. Content and products live in Supabase and are edited in /admin. Everything below that mentions Sanity, its tokens or VITE_SANITY_* is historical. See AGENTS.md for the current setup.
+
 Panduan ini ditujukan untuk Hirency dan editor konten non-teknis. Semua perubahan dilakukan melalui Sanity Studio; tidak perlu membuka VS Code.
 
 ## 1. Login

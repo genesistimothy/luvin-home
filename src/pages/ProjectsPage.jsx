@@ -2,14 +2,13 @@ import { Link, useSearchParams } from "react-router-dom";
 import { Images } from "lucide-react";
 import Breadcrumb from "../components/Breadcrumb";
 import ContentError from "../components/ContentError";
-import { sanityImageUrl, sanityImageSrcSet } from "../lib/sanityImage";
-import { useSanityQuery } from "../hooks/useSanityQuery";
-import { projectsQuery } from "../lib/queries";
+import { cmsImageUrl, cmsImageSrcSet } from "../lib/cmsImage";
+import { useContentQuery } from "../hooks/useContentQuery";
 
 const ROOM_TYPES = ["Living Room", "Dining Room", "Bedroom", "Kitchen", "Workspace", "Entryway", "Other"];
 
 export default function ProjectsPage() {
-  const { data, loading, error, refetch } = useSanityQuery(projectsQuery, {}, { type: "project" });
+  const { data, loading, error, refetch } = useContentQuery({ type: "project" });
   const [searchParams, setSearchParams] = useSearchParams();
   const roomType = searchParams.get("tipe") || "";
 
@@ -65,8 +64,8 @@ export default function ProjectsPage() {
                 <div className="aspect-[4/3] overflow-hidden bg-oat">
                   {project.coverImage?.image?.asset?.url ? (
                     <img
-                      src={sanityImageUrl(project.coverImage, { width: 720 })}
-                      srcSet={sanityImageSrcSet(project.coverImage, [480, 720, 1080])}
+                      src={cmsImageUrl(project.coverImage, { width: 720 })}
+                      srcSet={cmsImageSrcSet(project.coverImage, [480, 720, 1080])}
                       sizes="(min-width: 1280px) 30vw, (min-width: 640px) 45vw, 100vw"
                       alt={project.coverImage.altText || project.title}
                       loading="lazy"
