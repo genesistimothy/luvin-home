@@ -1,37 +1,8 @@
-import { useEffect } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import { ArrowRight, Briefcase, Building2, Home, Trees } from "lucide-react";
 import { heroOverlayValue, vision as defaultVision, mission as defaultMission, segments as defaultSegments, splitEmphasis, splitMissionLine } from "../data/homeCopy";
 import { cmsImageSrcSet } from "../lib/cmsImage";
-
-function useScrollReveal(content) {
-  useEffect(() => {
-    const elements = document.querySelectorAll(".fade-up");
-
-    if (!("IntersectionObserver" in window)) {
-      elements.forEach((element) => element.classList.add("is-visible"));
-      return undefined;
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-visible");
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      { rootMargin: "0px 0px -8%", threshold: 0.12 },
-    );
-
-    elements.forEach((element) => observer.observe(element));
-    return () => observer.disconnect();
-  }, [content]);
-}
-
-/** Position in a staggered reveal: item 0 appears first, each next one 90ms later. */
-const step = (index) => /** @type {import("react").CSSProperties} */ ({ "--i": index });
+import { step, useScrollReveal } from "../hooks/useScrollReveal";
 
 /** Internal targets use the router (no full reload); anything else is a plain link. */
 function SmartLink({ to, className, children }) {
@@ -260,7 +231,7 @@ export default function HomePage() {
   const content = /** @type {any} */ (useOutletContext());
   const { homepage } = content;
 
-  useScrollReveal(content);
+  useScrollReveal();
 
   const vision = homepage.vision || defaultVision;
   const mission = Array.isArray(homepage.mission) && homepage.mission.length ? homepage.mission : defaultMission;
