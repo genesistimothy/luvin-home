@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { uniqueImages } from "../src/lib/cmsImage.js";
 import { imageIndexForVariant, variantForImage } from "../src/lib/erpVariants.js";
 
 const product = {
@@ -28,4 +29,14 @@ test("a colour chip finds the first photo marked with it, or none", () => {
   assert.equal(imageIndexForVariant(product, images, product.erp.variants[1]), 1);
   assert.equal(imageIndexForVariant(product, images, product.erp.variants[0]), -1);
   assert.equal(imageIndexForVariant(product, images, { colour: "" }), -1);
+});
+
+test("the same photo at two widths is shown once (compared by stored file)", () => {
+  const images = [
+    { url: "main-900.webp", sourceUrl: "main.webp" },
+    { url: "main-1400.webp", sourceUrl: "main.webp" },
+    { url: "other-1400.webp", sourceUrl: "other.webp" },
+  ];
+  assert.deepEqual(uniqueImages(images).map((image) => image.url), ["main-900.webp", "other-1400.webp"]);
+  assert.equal(uniqueImages([{ url: "a" }, { url: "a" }, { url: "b" }]).length, 2);
 });

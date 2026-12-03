@@ -30,3 +30,18 @@ export function cmsImageSrcSet(source, widths) {
   // A single file: declare it at each width so a hardcoded fallback srcset does not win over the CMS image.
   return source.url ? widths.map((width) => `${source.url} ${width}w`).join(', ') : ''
 }
+
+/**
+ * Keeps each stored photo once. Compared by the stored file (`sourceUrl`), not by the resized copy:
+ * the same photo picked at two widths (main vs gallery) has two different urls.
+ * @template {{url?: string, sourceUrl?: string}} T
+ * @param {T[]} images
+ * @returns {T[]}
+ */
+export function uniqueImages(images) {
+  const seen = new Set()
+  return images.filter((image) => {
+    const key = image?.sourceUrl || image?.url
+    return key && !seen.has(key) && seen.add(key)
+  })
+}
