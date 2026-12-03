@@ -2,8 +2,7 @@ import { Link, useParams } from "react-router-dom";
 import { PortableText } from "@portabletext/react";
 import { ArrowRight } from "lucide-react";
 import Breadcrumb from "../components/Breadcrumb";
-import { useSanityQuery } from "../hooks/useSanityQuery";
-import { articleBySlugQuery } from "../lib/queries";
+import { useContentQuery } from "../hooks/useContentQuery";
 import { portableTextComponents } from "../lib/portableTextComponents";
 
 function formatDate(value) {
@@ -13,7 +12,7 @@ function formatDate(value) {
 
 export default function BlogDetailPage() {
   const { slug } = useParams();
-  const { data: article, loading } = useSanityQuery(articleBySlugQuery, { slug }, { type: "article", slug });
+  const { data: article, loading } = useContentQuery({ type: "article", slug });
 
   if (loading) return null;
 

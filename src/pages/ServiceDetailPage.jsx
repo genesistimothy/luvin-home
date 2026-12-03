@@ -3,14 +3,13 @@ import { Link, useOutletContext, useParams } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import Breadcrumb from "../components/Breadcrumb";
 import ConsultationForm from "../components/form/ConsultationForm";
-import { useSanityQuery } from "../hooks/useSanityQuery";
-import { serviceBySlugQuery } from "../lib/queries";
+import { useContentQuery } from "../hooks/useContentQuery";
 import { mergeServiceContent } from "../data/services";
 
 export default function ServiceDetailPage() {
   const { slug } = useParams();
   const { siteSettings } = /** @type {any} */ (useOutletContext());
-  const { data } = useSanityQuery(serviceBySlugQuery, { slug }, { type: "service", slug });
+  const { data } = useContentQuery({ type: "service", slug });
 
   const service = useMemo(() => {
     const merged = mergeServiceContent(data ? [data] : []);

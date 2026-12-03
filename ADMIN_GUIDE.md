@@ -1,5 +1,7 @@
 # LUVIN Admin Panel
 
+> **Outdated (2026-12-03):** the website no longer reads or writes Sanity. Content and products live in Supabase and are edited in /admin. Everything below that mentions Sanity, its tokens or VITE_SANITY_* is historical. See AGENTS.md for the current setup.
+
 The LUVIN Admin Panel is available at `/admin`. Sanity remains the only product content backend; the admin interface reads and writes the existing `product` and `collection` document types through authenticated server-side API routes.
 
 ## Authentication

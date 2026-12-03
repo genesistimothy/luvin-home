@@ -1,12 +1,12 @@
 # Luvin Home — agent rules
 
-Marketing site + catalogue for a furniture brand. React SPA on Vercel, content from Sanity,
+Marketing site + catalogue for a furniture brand. React SPA on Vercel, content from Supabase,
 no SSR and no Next.js.
 
 ## Stack
 
 - React 19, Vite 6, React Router 6 (`BrowserRouter`), Tailwind CSS 3.4, `lucide-react`
-- Sanity CMS via `@sanity/client`; Studio lives in `sanity/` with its own `package.json`
+- Content is read from Supabase only (the Sanity read path was removed on 2026-12-03; the old Sanity project is untouched and kept as an archive). The old Studio code lives in `sanity/` with its own `package.json`
 - Vercel Node functions in `api/`; `vercel.json` rewrites every path to `index.html`
 - Two UI surfaces: public `src/` (Tailwind) and admin `src/admin/` (plain CSS, lazy-loaded
   when `location.pathname` starts with `/admin`)
@@ -51,12 +51,12 @@ npm run build:cloud    # production build using .env.cloud
 
 - `Layout` calls `useCmsContent()` and passes the normalized object through
   `<Outlet context={content}>`. Home, products, contact, compare, and wishlist read it there.
-- Blog, projects, services, and their detail pages use `useSanityQuery(...)` directly.
-- `useCmsContent` falls back to `src/data/fallbackContent.js` when Sanity is unset or fails, and
+- Blog, projects, services, and their detail pages use `useContentQuery({type, slug})` directly.
+- `useCmsContent` falls back to `src/data/fallbackContent.js` when Supabase is unset or fails, and
   caches to `localStorage` under `luvin:cmsContent:v3`. Keep the fallback complete and in the
   same shape as CMS data.
-- Sanity images are normalized with `sanityImageUrl` (`src/lib/sanityImage.js`); components should
-  use `mainImageUrl` / `coverImage.image.asset.url`, never raw image objects.
+- CMS images are read with `cmsImageUrl` / `cmsImageSrcSet` (`src/lib/cmsImage.js`); components should
+  use `mainImageUrl` / `coverImage.url`, never raw image objects.
 
 ## Catalogue rules (learned the hard way)
 
@@ -111,12 +111,12 @@ npm run build:cloud    # production build using .env.cloud
 - New inquiries go to Supabase through `/api/inquiries` and `/api/inquiry-upload`,
   with `SUPABASE_SERVICE_ROLE_KEY` server-side only and RLS denying anon. Run
   `npx supabase start` for local Postgres, Storage, and Studio.
-- The public catalogue reads Supabase `content` rows when `VITE_CONTENT_SOURCE=supabase`
-  (seed with `npm run cms:seed`). Admin product CRUD always writes `content` and
-  uploads to the public `content` bucket, so never deploy the admin writes while
-  production still reads Sanity; flip the flag in the same deploy.
-- Supabase images store `{url, variants}`; read them through `sanityImageUrl` and
-  `sanityImageSrcSet` so the browser gets the WebP set. Do not hardcode `.url`.
+- The public catalogue reads Supabase `content` rows whenever `VITE_SUPABASE_URL` and
+  `VITE_SUPABASE_ANON_KEY` are set (there is no content-source flag any more). Admin product CRUD
+  writes `content` and uploads to the public `content` bucket. `npm run cms:seed` was the one-off
+  Sanity import: do not run it again, it would overwrite live content.
+- Supabase images store `{url, variants}`; read them through `cmsImageUrl` and
+  `cmsImageSrcSet` so the browser gets the WebP set. Do not hardcode `.url`.
 - Existing inquiry documents are still in the public Sanity dataset (C2 open)
   until the owner-approved inquiry export and delete procedure runs. Do not send
   paid traffic to the forms before the production Supabase env exists.

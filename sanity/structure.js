@@ -18,7 +18,5 @@ export const structure = (S) =>
       S.documentTypeListItem('testimonial').title('Testimonials'),
       S.documentTypeListItem('faq').title('FAQ'),
       S.divider(),
-      S.documentTypeListItem('inquiry').title('Inquiries'),
-      S.divider(),
       singleton(S, 'Site Settings', 'siteSettings', 'siteSettings'),
     ])

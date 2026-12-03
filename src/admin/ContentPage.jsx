@@ -3,7 +3,6 @@ import {ImagePlus, LoaderCircle, Plus, Save, Trash2} from 'lucide-react'
 import {adminRequest} from './adminApi'
 import {ErrorState} from './DashboardPage'
 import {heroOverlayValue, mission as defaultMission, segments as defaultSegments, splitInitial, vision as defaultVision} from '../data/homeCopy'
-import {dropRetired, RETIRED_COPY} from '../data/retiredCopy'
 import {fallbackContent} from '../data/fallbackContent'
 import './inquiries.css'
 
@@ -14,12 +13,9 @@ function Field({label, hint = '', children, wide = false}) {
   return <label className={`admin-field ${wide ? 'is-wide' : ''}`}><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>
 }
 
-/**
- * The editor always shows something: the saved value, else the same fallback the website uses. A saved value
- * that is retired copy (see retiredCopy.js) is shown as the current copy, so saving the form fixes the row.
- */
+/** The editor always shows something: the saved value, else the same fallback the website uses. */
 const toForm = (saved) => {
-  const homepage = dropRetired(saved, RETIRED_COPY.homepage, hero)
+  const homepage = saved
   return {
     heroEyebrow: homepage.heroEyebrow ?? hero.heroEyebrow,
     heroTitle: homepage.heroTitle ?? hero.heroTitle,

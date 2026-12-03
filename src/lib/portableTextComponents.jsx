@@ -1,10 +1,10 @@
-import { sanityImageUrl } from "./sanityImage";
+import { cmsImageUrl } from "./cmsImage";
 
 /** @type {any} */
 export const portableTextComponents = {
   types: {
     image: ({ value }) => (
-      <img src={sanityImageUrl(value, { width: 1200 })} alt={value.alt || ""} className="my-8 w-full rounded-2xl" />
+      <img src={cmsImageUrl(value, { width: 1200 })} alt={value.alt || ""} className="my-8 w-full rounded-2xl" />
     ),
   },
   block: {

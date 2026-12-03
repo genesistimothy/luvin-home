@@ -1,6 +1,42 @@
-import {cmsContentQuery} from '../src/lib/queries.js'
 import {serviceLinks} from '../src/data/services.js'
 import {uploadPublicImage} from '../api/_lib/contentImages.js'
+
+// ONE-OFF migration from Sanity (finished; the website no longer reads Sanity). Running it again would overwrite the live
+// Supabase content with the old Sanity content. The query lives here now that the website has no Sanity read path.
+const cmsContentQuery = `{
+  "homepage": *[_id == "homepage"][0]{
+    heroEyebrow, heroTitle, heroDescription,
+    heroImage{altText, caption, image{asset->{_id, url}, crop, hotspot}},
+    heroPrimaryCtaLabel, heroPrimaryCtaTarget, heroSecondaryCtaLabel, heroSecondaryCtaTarget,
+    faqEyebrow, faqTitle,
+    intelligenceEyebrow, intelligenceTitle, intelligenceDescription, intelligenceCtaLabel
+  },
+  "siteSettings": *[_id == "siteSettings"][0]{
+    brandName, brandPromise, whatsAppNumber, defaultWhatsAppMessage,
+    instagramUrl, instagramUsername, email, businessAddress, operatingHours, deliveryArea,
+    footerText, seoDefaultTitle, seoDefaultDescription,
+    openGraphImage{altText, image{asset->{_id, url}, crop, hotspot}}
+  },
+  "collections": *[_type == "collection" && active == true] | order(displayOrder asc){
+    _id, name, "slug": slug.current, summary, featured, displayOrder,
+    coverImage{altText, image{asset->{_id, url}, crop, hotspot}}
+  },
+  "products": *[_type == "product" && status in ["active", "soldOut", "comingSoon"]] | order(displayOrder asc){
+    _id, _createdAt, name, "slug": slug.current, sku, status, featured, displayOrder,
+    "category": collection->name,
+    "collection": collection->{_id, name, "slug": slug.current},
+    shortDescription, productStory,
+    mainImage{altText, caption, image{asset->{_id, url}, crop, hotspot}},
+    galleryImages[]{altText, caption, image{asset->{_id, url}, crop, hotspot}},
+    colors, dimensions, weight, materials, benefits, specifications,
+    stockStatus, madeToOrder, leadTime, assemblyInformation, warranty, deliveryNotes,
+    whatsAppMessage, seoTitle, seoDescription
+  },
+  "faqs": *[_type == "faq" && active == true] | order(displayOrder asc){
+    _id, question, answer, category
+  }
+}`
+
 
 const SANITY_PROJECT = process.env.SANITY_PROJECT_ID || 'p3ihfsxq'
 const SANITY_DATASET = process.env.SANITY_DATASET || 'production'
@@ -22,7 +58,7 @@ const uploadImage = async (asset) => {
 }
 
 // Sanity image objects become {url, variants, altText, caption}. The storefront
-// picks the nearest variant through sanityImageUrl() and sanityImageSrcSet().
+// picks the nearest variant through cmsImageUrl() and cmsImageSrcSet().
 const replaceImages = async (value) => {
   if (Array.isArray(value)) return Promise.all(value.map(replaceImages))
   if (!value || typeof value !== 'object') return value

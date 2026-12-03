@@ -1,14 +1,12 @@
 import { useEffect, useState } from "react";
-import { sanityClient } from "../lib/sanityClient";
 import { fetchContentRows, supabaseContentEnabled } from "../lib/supabaseContent";
 
 /**
- * Reads a content type from Supabase when VITE_CONTENT_SOURCE=supabase, or the
- * provided GROQ query from Sanity otherwise. A slug returns one object.
+ * Reads one content type (services, projects, articles) from Supabase. With a slug it returns one row or null.
+ * When Supabase is not configured the data stays null and the page shows its local fallback.
+ * @param {{type: string, slug?: string}} options
  */
-export function useSanityQuery(query, params = {}, options = {}) {
-  const { type, slug } = options;
-  const paramsKey = JSON.stringify(params);
+export function useContentQuery({ type, slug }) {
   const [reloadKey, setReloadKey] = useState(0);
   const [state, setState] = useState({ data: null, loading: true, error: null });
 
@@ -43,14 +41,6 @@ export function useSanityQuery(query, params = {}, options = {}) {
           if (error?.name !== "AbortError") fail(error);
         })
         .finally(() => window.clearTimeout(timer));
-    } else if (sanityClient) {
-      sanityClient
-        .fetch(query, params, { signal: controller.signal })
-        .then((data) => done({ data, loading: false, error: null }))
-        .catch((error) => {
-          if (error?.name !== "AbortError") fail(error);
-        })
-        .finally(() => window.clearTimeout(timer));
     } else {
       done({ data: null, loading: false, error: null });
       window.clearTimeout(timer);
@@ -61,9 +51,7 @@ export function useSanityQuery(query, params = {}, options = {}) {
       window.clearTimeout(timer);
       controller.abort();
     };
-    // paramsKey is the intentional dependency proxy for the params object.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, paramsKey, reloadKey, type, slug]);
+  }, [reloadKey, type, slug]);
 
   return { ...state, refetch: () => setReloadKey((key) => key + 1) };
 }
