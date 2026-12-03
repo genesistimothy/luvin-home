@@ -42,6 +42,7 @@ function normalizeCms(data) {
           mainImageUrl: cmsImageUrl(product.mainImage, {width: 900}),
           galleryImageUrls: (product.galleryImages || []).map((galleryImage) => ({
             url: cmsImageUrl(galleryImage, {width: 1400}),
+            sourceUrl: galleryImage.url,
             altText: galleryImage.altText,
             colour: galleryImage.colour,
           })),

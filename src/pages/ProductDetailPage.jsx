@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { uniqueImages } from "../lib/cmsImage";
 import { Link, useOutletContext, useParams } from "react-router-dom";
 import { ArrowRight, Check, ChevronLeft, ChevronRight, Heart, Maximize2, MessageCircle, Scale, X } from "lucide-react";
 import Breadcrumb from "../components/Breadcrumb";
@@ -175,12 +176,11 @@ export default function ProductDetailPage() {
     );
   }
 
-  // The main photo is often also the first gallery photo: show each file once.
-  const seenUrls = new Set();
-  const images = [
-    ...(product.mainImageUrl ? [{ url: product.mainImageUrl, altText: product.mainImage?.altText || product.name, colour: product.mainImage?.colour }] : []),
+  // The main photo is often also the first gallery photo: show each stored file once.
+  const images = uniqueImages([
+    ...(product.mainImageUrl ? [{ url: product.mainImageUrl, sourceUrl: product.mainImage?.url, altText: product.mainImage?.altText || product.name, colour: product.mainImage?.colour }] : []),
     ...(product.galleryImageUrls || []),
-  ].filter((image) => image?.url && !seenUrls.has(image.url) && seenUrls.add(image.url));
+  ]);
 
   const erp = erpStockInfo(product);
   const variants = erpVariants(product);
