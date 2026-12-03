@@ -59,6 +59,8 @@ export function validateProductInput(input) {
           ...(mainImageVariants.length ? {variants: mainImageVariants} : {}),
           altText: string(input.mainImage?.altText, 160) || name,
           ...(string(input.mainImage?.caption, 180) ? {caption: string(input.mainImage.caption, 180)} : {}),
+          // Which colour the photo shows (a colour label of the product); kept so saving in /admin does not drop it.
+          ...(string(input.mainImage?.colour, 80) ? {colour: string(input.mainImage.colour, 80)} : {}),
         }
       : null,
   }

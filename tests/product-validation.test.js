@@ -49,3 +49,9 @@ test('admin validation enforces the Studio dimension and weight limits', () => {
   assert.equal(product.dimensions.length, 120)
   assert.equal(product.weight.length, 40)
 })
+
+test('the colour a main photo shows survives a save, and is absent when not set', () => {
+  const withColour = validateProductInput({...activeProduct, mainImage: {...activeProduct.mainImage, colour: 'Stone Grey'}})
+  assert.equal(withColour.product.mainImage.colour, 'Stone Grey')
+  assert.equal('colour' in validateProductInput(activeProduct).product.mainImage, false)
+})
