@@ -43,6 +43,7 @@ function normalizeCms(data) {
           galleryImageUrls: (product.galleryImages || []).map((galleryImage) => ({
             url: cmsImageUrl(galleryImage, {width: 1400}),
             altText: galleryImage.altText,
+            colour: galleryImage.colour,
           })),
         }))
       : fallbackContent.products,

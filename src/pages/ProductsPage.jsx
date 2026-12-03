@@ -12,7 +12,7 @@ import { productCategorySlug, productSlug, slugify } from "../lib/slug";
 const PAGE_SIZE = 9;
 
 const chipClass = (active) =>
-  `min-w-0 max-w-full truncate rounded-full border px-5 py-2 text-[0.72rem] font-medium uppercase tracking-[0.16em] transition-colors duration-200 motion-safe:active:scale-[0.98] ${
+  `min-w-0 max-w-full truncate rounded-full border px-4 py-1.5 text-[0.7rem] font-medium uppercase tracking-[0.16em] transition-colors duration-200 motion-safe:active:scale-[0.98] ${
     active ? "border-cocoa bg-cocoa text-cream" : "border-oat text-umber hover:border-clay hover:text-clay-strong"
   }`;
 
@@ -71,10 +71,10 @@ export default function ProductsPage() {
               : [{ label: "Home", to: "/" }, { label: "Products" }]
           }
         />
-        <div className="mt-8 flex flex-col justify-between gap-8 md:flex-row md:items-end">
+        <div className="mt-6 flex flex-col justify-between gap-5 md:flex-row md:items-end">
           <div>
             <p className="eyebrow fade-up">Collection</p>
-            <h1 className="section-title head-gap fade-up" style={step(1)}>
+            <h1 className="section-title mt-2 fade-up" style={step(1)}>
               {activeCategory ? activeCategory.name : "All Products"}
             </h1>
           </div>
@@ -91,8 +91,9 @@ export default function ProductsPage() {
           </div>
         </div>
 
+        <div className="mt-6 flex flex-col gap-3 border-t border-oat pt-5 sm:flex-row sm:items-center sm:justify-between">
         {collections.length > 0 && (
-          <div className="fade-up mt-10 flex flex-wrap items-center gap-2.5" style={step(3)}>
+          <div className="fade-up flex flex-wrap items-center gap-2" style={step(3)}>
             <button type="button" onClick={() => updateParam("kategori", "")} className={chipClass(!kategori)}>
               All
             </button>
@@ -121,14 +122,12 @@ export default function ProductsPage() {
             )}
           </div>
         )}
-
-        <div className="mt-10 border-t border-oat pt-5">
-          <p className="text-sm text-umber">{formatProductCount(filtered.length)}</p>
+          <p className="shrink-0 text-sm text-umber sm:ml-auto">{formatProductCount(filtered.length)}</p>
         </div>
 
         <h2 className="sr-only">Product catalogue</h2>
         {paged.length > 0 ? (
-          <div className="mt-10 grid gap-x-8 gap-y-16 sm:grid-cols-2 lg:grid-cols-3 lg:gap-x-10">
+          <div className="mt-8 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3 lg:gap-x-10">
             {paged.map((product, index) => (
               <CatalogProductCard
                 key={product._id || `${productSlug(product)}-${index}`}

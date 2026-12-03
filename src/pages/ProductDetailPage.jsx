@@ -8,7 +8,7 @@ import { createWhatsAppLink } from "../config/contact";
 import { SHOW_WISHLIST_COMPARE } from "../config/features";
 import { askMessage } from "../lib/ask";
 import { step, useScrollReveal } from "../hooks/useScrollReveal";
-import { erpStockInfo, erpVariants, hasColourLabels } from "../lib/erpVariants";
+import { erpStockInfo, erpVariants, hasColourLabels, imageIndexForVariant, variantForImage } from "../lib/erpVariants";
 import { productSlug } from "../lib/slug";
 import { useSavedProducts } from "../context/SavedProductsContext";
 
@@ -175,10 +175,12 @@ export default function ProductDetailPage() {
     );
   }
 
+  // The main photo is often also the first gallery photo: show each file once.
+  const seenUrls = new Set();
   const images = [
-    ...(product.mainImageUrl ? [{ url: product.mainImageUrl, altText: product.mainImage?.altText || product.name }] : []),
+    ...(product.mainImageUrl ? [{ url: product.mainImageUrl, altText: product.mainImage?.altText || product.name, colour: product.mainImage?.colour }] : []),
     ...(product.galleryImageUrls || []),
-  ];
+  ].filter((image) => image?.url && !seenUrls.has(image.url) && seenUrls.add(image.url));
 
   const erp = erpStockInfo(product);
   const variants = erpVariants(product);
@@ -192,6 +194,19 @@ export default function ProductDetailPage() {
     : product.status === "soldOut" || product.stockStatus === "soldOut";
   const isComingSoon = product.status === "comingSoon";
   const message = askMessage(product, selectedVariant?.colour);
+
+  // A colour chip shows the photo marked with that colour; a photo marked with a colour selects its chip.
+  // Only explicit `colour` marks on the photos are used (see variantForImage); without them nothing moves.
+  const chooseVariant = (variant) => {
+    setSelectedSku(variant.sku);
+    const index = imageIndexForVariant(product, images, variant);
+    if (index >= 0) setActiveImage(index);
+  };
+  const chooseImage = (index) => {
+    setActiveImage(index);
+    const variant = showColours ? variantForImage(product, images[index]) : null;
+    if (variant) setSelectedSku(variant.sku);
+  };
   const whatsAppLink = createWhatsAppLink(message, siteSettings.whatsAppNumber);
   const specs = buildSpecs(product);
   const wishlisted = isWishlisted(slug);
@@ -241,7 +256,7 @@ export default function ProductDetailPage() {
                         <button
                           key={image.url}
                           type="button"
-                          onClick={() => setActiveImage(index)}
+                          onClick={() => chooseImage(index)}
                           aria-label={`View image ${index + 1} of ${images.length}`}
                           aria-current={index === activeImage}
                           className={`h-20 w-24 shrink-0 overflow-hidden rounded-xl border transition ${index === activeImage ? "border-clay" : "border-oat opacity-70 hover:opacity-100"}`}
@@ -264,7 +279,7 @@ export default function ProductDetailPage() {
                 images={images}
                 activeIndex={activeImage}
                 onClose={() => setIsLightboxOpen(false)}
-                onNavigate={setActiveImage}
+                onNavigate={chooseImage}
               />
             )}
 
@@ -300,7 +315,7 @@ export default function ProductDetailPage() {
                         <li key={variant.sku}>
                           <button
                             type="button"
-                            onClick={() => setSelectedSku(variant.sku)}
+                            onClick={() => chooseVariant(variant)}
                             aria-pressed={selected}
                             className={`inline-flex items-center gap-2 rounded-full border px-5 py-2 text-[0.85rem] transition-colors duration-200 motion-safe:active:scale-[0.98] ${
                               selected

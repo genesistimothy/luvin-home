@@ -41,7 +41,7 @@ export default function CatalogProductCard({ product, index = 0 }) {
       <div className="relative">
         <Link to={`/products/${slug}`} aria-label={name} tabIndex={-1} className="block">
           {hasImage ? (
-            <div className="arch relative aspect-[4/5] overflow-hidden border border-oat/80 bg-linen transition-colors duration-700 group-hover:border-clay">
+            <div className="arch-soft relative aspect-[10/9] overflow-hidden border border-oat/80 bg-linen transition-colors duration-700 group-hover:border-clay">
               <img
                 src={cmsImageUrl(product.mainImage, { width: 900 }) || product.mainImageUrl}
                 srcSet={cmsImageSrcSet(product.mainImage, [450, 900, 1350])}
@@ -54,7 +54,7 @@ export default function CatalogProductCard({ product, index = 0 }) {
               />
             </div>
           ) : (
-            <div className="arch relative aspect-[4/5] overflow-hidden border border-oat/80">
+            <div className="arch-soft relative aspect-[10/9] overflow-hidden border border-oat/80">
               <ProductVisualPlaceholder category={product.category} fill />
             </div>
           )}
@@ -72,11 +72,11 @@ export default function CatalogProductCard({ product, index = 0 }) {
         )}
       </div>
 
-      <div className="flex flex-1 flex-col pt-6">
+      <div className="flex flex-1 flex-col pt-5">
         {product.category && <p className="eyebrow !text-[0.68rem]">{product.category}</p>}
         <h3
           title={name}
-          className="mt-2 line-clamp-2 overflow-hidden font-display text-[1.75rem] font-medium leading-[1.05] text-cocoa [overflow-wrap:anywhere]"
+          className="mt-1.5 line-clamp-2 overflow-hidden font-display text-[1.6rem] font-medium leading-[1.08] text-cocoa [overflow-wrap:anywhere]"
         >
           <Link to={`/products/${slug}`} className="transition-colors duration-300 hover:text-clay-strong">
             {name}
@@ -84,11 +84,11 @@ export default function CatalogProductCard({ product, index = 0 }) {
         </h3>
 
         {colours.length > 0 && (
-          <ul className="mt-4 flex flex-wrap gap-2" aria-label="Colours">
+          <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Colours">
             {colours.slice(0, MAX_CHIPS).map((variant) => (
               <li
                 key={variant.sku}
-                className={`rounded-full border border-oat px-3 py-1 text-[0.72rem] tracking-[0.04em] ${variant.available ? "text-umber" : "text-umber/50"}`}
+                className={`rounded-full border border-oat px-2.5 py-0.5 text-[0.7rem] tracking-[0.04em] ${variant.available ? "text-umber" : "text-umber/50"}`}
               >
                 {variant.colour}
               </li>
@@ -105,19 +105,14 @@ export default function CatalogProductCard({ product, index = 0 }) {
           </p>
         )}
 
-        <div className="mt-auto flex flex-wrap items-center gap-x-6 gap-y-3 pt-6">
-          <Link to={`/products/${slug}`} className="link-gold">
-            View details
-          </Link>
-          <a
-            href={askLink}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-[0.72rem] font-medium uppercase tracking-[0.16em] text-umber transition-colors duration-200 hover:text-clay-strong"
-          >
-            Ask on WhatsApp
-          </a>
-        </div>
+        <a
+          href={askLink}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-auto inline-flex w-fit items-center border-b border-transparent pt-4 text-[0.7rem] font-medium uppercase tracking-[0.16em] text-umber transition-colors duration-200 hover:border-clay hover:text-clay-strong"
+        >
+          Ask on WhatsApp
+        </a>
 
         {SHOW_WISHLIST_COMPARE && (
           <button
